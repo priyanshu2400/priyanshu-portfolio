@@ -10,7 +10,6 @@ import CounterDemo from '../components/CounterDemo.astro'
 import Dock from '../components/Dock.astro'
 import PostList from '../components/PostList.astro'
 import Room from '../components/Room.astro'
-import ServerWall from '../components/ServerWall.astro'
 import TraceExplorer from '../components/TraceExplorer.astro'
 import Voyage from '../components/Voyage.astro'
 import { links, site } from '../config'
@@ -138,7 +137,6 @@ const schema = {
         </div>
         <svg viewBox={warehouse.viewBox} aria-hidden="true" set:html={warehouse.drawing} />
       </div>
-      <ServerWall />
     </section>
   </div>
 
