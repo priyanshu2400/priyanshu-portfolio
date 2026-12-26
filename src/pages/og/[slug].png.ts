@@ -21,7 +21,7 @@ export async function getStaticPaths() {
   const cards: Record<string, Card> = {
     home: { heading: site.name, line: site.role, scene: 'city' },
     obx: { heading: 'OBX', line: 'One place to see what a service is doing', scene: 'night' },
-    tagmoth: { heading: 'Tagmoth', line: 'One HTML file, one live link', scene: 'shop' },
+    tagmoth: { heading: 'Tagmoth', line: 'A live link for your HTML, CSS and JavaScript', scene: 'shop' },
     ...Object.fromEntries(posts.map((post) => [post.id, { heading: post.data.title, line: site.name, scene: 'books' }])),
   }
   return Object.entries(cards).map(([slug, props]) => ({ params: { slug }, props }))

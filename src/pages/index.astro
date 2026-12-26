@@ -67,8 +67,11 @@ const schema = {
         <div class="copy">
           <svg class="stand" viewBox={shop.viewBox} aria-hidden="true" set:html={shop.drawing} />
           <h2 class="title">Tagmoth</h2>
-          <p class="say">Drop in one HTML file and get a live link. No account, nothing to set up.</p>
-          <p>I made it for the small things that never get deployed, like a game, a menu or a timer. I designed it, built it and run it.</p>
+          <p class="say">Drop in your HTML, CSS and JavaScript and get a live link. No account, nothing to set up.</p>
+          <p>
+            I made it for the small things that never get deployed, like a game, a menu or a timer. Pages can be interactive, so
+            the game plays and the timer runs. I designed it, built it and run it.
+          </p>
           <div class="actions">
             <a class="btn" href="/work/tagmoth/">See how I built it</a>
             <a class="btn alt" href="https://tagmoth-app.pages.dev/">Open Tagmoth</a>
@@ -79,7 +82,7 @@ const schema = {
         </a>
       </div>
       <div class="shelf">
-        <h3>Each of these is one HTML file</h3>
+        <h3>These are live pages. Try one.</h3>
         <ul>
           {
             pages.map((page) => (
@@ -129,10 +132,10 @@ const schema = {
       <div class="warehouse">
         <div>
           <h2 class="title">PPEC</h2>
-          <p class="say">It looks after the firmware on about 25,000 servers. An upgrade that took days now takes minutes.</p>
+          <p class="say">A bare metal orchestrator for about 25,000 servers. Firmware upgrades that took days now take minutes.</p>
           <p>
-            PPEC is the PhonePe Cloud platform for setting up physical servers. I redesigned how firmware gets uploaded to
-            it. I'm also its main contact, and on call when it breaks.
+            PPEC sets up PhonePe's physical servers and manages their firmware. I redesigned how firmware gets uploaded to it.
+            I'm also its main contact, and on call when it breaks.
           </p>
         </div>
         <svg viewBox={warehouse.viewBox} aria-hidden="true" set:html={warehouse.drawing} />
@@ -155,7 +158,7 @@ const schema = {
           <div>
             <h3>Software Engineer</h3>
             <p>July 2025 to now</p>
-            <p>I grew OBX until more than 20 services used it, and took on a second platform, PPEC.</p>
+            <p>I grew OBX until more than 20 services used it, and took on PPEC, PhonePe's bare metal orchestrator.</p>
           </div>
         </header>
         <ul>

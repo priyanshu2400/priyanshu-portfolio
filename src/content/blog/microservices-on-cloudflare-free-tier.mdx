@@ -8,7 +8,7 @@ tags: [Cloudflare, Microservices, Serverless, System Design]
 import FreeTierDemo from '../../components/FreeTierDemo.astro'
 import TagmothMap from '../../components/TagmothMap.astro'
 
-[Tagmoth](https://tagmoth-app.pages.dev/) turns one HTML file into a link. You paste a page, choose how long it should live, and send the link to someone. There is no account to create.
+[Tagmoth](https://tagmoth-app.pages.dev/) turns HTML, CSS and JavaScript into a live link. You put it all in one file, choose how long the page should live, and send the link to someone. The page can be interactive, so a game plays and a timer runs. There is no account to create.
 
 Behind that link are a React frontend, two services, a database and a job that runs every hour. The usual way to host that is a server that stays on all day, even when nobody visits. I wanted to run it on a free plan instead, so I built it on Cloudflare.
 
@@ -29,7 +29,7 @@ Choose an action to see the path it takes.
 
 <TagmothMap />
 
-I split it in two for safety. Tagmoth runs JavaScript that anyone can upload, and the editor keeps drafts and private keys in the browser. If both lived on one address, an uploaded page could try to read them. With two addresses, the browser keeps them apart. Uploaded scripts also run in a locked frame that can't call other servers.
+I split it in two for safety. Tagmoth runs JavaScript that anyone can upload, and the editor keeps drafts and private keys in the browser. If both lived on one address, an uploaded page could try to read them. With two addresses, the browser keeps them apart. An interactive page also runs in a locked frame that can't call other servers.
 
 The two services are deployed separately and each has one job, but they share a database. A strict definition of microservices gives each service its own. Here that would mean copying every published page from one database to the other, which is a lot of work to protect two services from each other when one person runs both.
 
@@ -116,7 +116,8 @@ Limits mean little until you know what one visitor uses. I ran both Workers and 
 
 | Action | Requests | Rows read | Rows written |
 | --- | --- | --- | --- |
-| Open a published page | 3 | 4 | 0 |
+| Open a static page | 3 | 4 | 0 |
+| Open an interactive page | 4 | 4 | 0 |
 | Open the editor and publish | 15 | 3 | 14 |
 | Clean up that page later | 0 | 11 | 7 |
 
@@ -126,13 +127,13 @@ Change the traffic and see which limit runs out first.
 
 <FreeTierDemo />
 
-For Tagmoth, it's requests. At 3 per visit, 100,000 requests is about 33,000 page views a day. Those views use less than 3% of the database reads.
+For Tagmoth, it's requests. A static page uses 3 per visit, so 100,000 requests is about 33,000 views a day. An interactive page uses 4, which makes it 25,000. Either way, those views use less than 3% of the database reads.
 
 ## The part it was wasting
 
-A published page is one document, so why does opening it take 3 requests? The other two are the JavaScript and CSS files of the viewer.
+A static page is one document, so why does opening it take 3 requests? The other two are the JavaScript and CSS files of the viewer. An interactive page adds a fourth, for the locked frame it runs in.
 
-Cloudflare serves static files for free, and they don't count towards the 100,000. But that only applies when [no code runs for them](https://developers.cloudflare.com/pages/functions/pricing/). My five-line front door runs for every request, including each script, font and icon. Two of the three requests in every visit go on files that could cost nothing.
+Cloudflare serves static files for free, and they don't count towards the 100,000. But that only applies when [no code runs for them](https://developers.cloudflare.com/pages/functions/pricing/). My five-line front door runs for every request, including each script, font and icon. Two requests in every visit go on files that could cost nothing.
 
 The fix is to put a copy of the built frontend in the Pages projects too, and add a `_routes.json` that keeps the code away from those files:
 
@@ -148,12 +149,12 @@ I tried it on a local copy and counted again. Every page still loaded.
 
 | Page | Counted requests before | After |
 | --- | --- | --- |
-| Published page | 3 | 1 |
-| Published page with JavaScript | 4 | 2 |
+| Static page | 3 | 1 |
+| Interactive page | 4 | 2 |
 | Homepage | 15 | 1 |
 | Editor | 11 | 1 |
 
-With this change, opening a published page would cost a third of what it does today, and the same free plan would cover about 100,000 views a day. Tick the box in the calculator above to see the difference.
+With this change, a static page would cost a third of what it does today, and an interactive page half. The same free plan would cover about 100,000 static views a day, or 50,000 interactive ones. Tick the box in the calculator above to see the difference.
 
 This isn't on the live site yet. File names change when the code does, so the Pages projects and the Workers would have to be released together. If they drift apart, a page can ask for a file that no longer exists.
 

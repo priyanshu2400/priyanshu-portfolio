@@ -4,7 +4,7 @@ const paths = [
     id: 'publish',
     name: 'Publish a page',
     steps: [
-      'The editor sends your HTML to its own address.',
+      'The editor sends your page to its own address.',
       'The Pages project passes it to the App Worker.',
       'The App Worker checks the size and the upload limit, then makes a random private key.',
       'D1 saves the page, its first version and its name together.',
@@ -19,7 +19,7 @@ const paths = [
       'The Pages project passes the request to the Viewer Worker.',
       'One query finds the live version, as long as the page has not expired.',
       'The Viewer Worker sends it back with the React app, which shows it in the browser.',
-      'The app removes any scripts, or runs them in a locked frame if the page needs them.',
+      'An interactive page runs its JavaScript in a locked frame. A static page has its scripts removed.',
     ],
   },
   {

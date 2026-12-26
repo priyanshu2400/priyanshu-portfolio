@@ -10,7 +10,7 @@ import ReleaseDemo from '../../components/ReleaseDemo.astro'
 import Base from '../../layouts/Base.astro'
 import { furnish, nightBox, nightObservatory } from '../../lib/city'
 
-const description = 'How I built Tagmoth, which turns one HTML file into a live link, and how it runs uploaded JavaScript safely.'
+const description = 'How I built Tagmoth, which turns HTML, CSS and JavaScript into a live link, and how it runs code from strangers safely.'
 const shop = furnish('shop')
 const examples = [
   { name: 'A bakery menu', slug: 'menu', image: menu },
@@ -19,13 +19,13 @@ const examples = [
 ]
 ---
 
-<Base title="Tagmoth, one HTML file, one live link" description={description} image="/og/tagmoth.png" theme="lilac" last="night">
+<Base title="Tagmoth, live links for HTML, CSS and JavaScript" description={description} image="/og/tagmoth.png" theme="lilac" last="night">
   <article>
     <header class="lilac">
       <div class="split first">
         <div class="copy">
           <h1 class="title">Tagmoth</h1>
-          <p class="say">One HTML file becomes one live link that you can update, restore or let expire.</p>
+          <p class="say">Your HTML, CSS and JavaScript become one live link that you can update, restore or let expire.</p>
           <div class="actions">
             <a class="btn" href="https://tagmoth-app.pages.dev/">Open Tagmoth</a>
             <a class="btn alt" href="https://github.com/priyanshu2400/tagmoth">View the code</a>
@@ -35,12 +35,12 @@ const examples = [
       </div>
       <div class="editor">
         <div class="screen">
-          <Image src={editor} alt="The Tagmoth editor, with code on the left and a live preview on the right" widths={[600, 1000, 1600, 2400]} sizes="(max-width: 1700px) 88vw, 1536px" loading="eager" />
+          <Image src={editor} alt="The Tagmoth editor in interactive mode, with the code of a jumping game on the left and the game running on the right" widths={[600, 1000, 1600, 2400]} sizes="(max-width: 1700px) 88vw, 1536px" loading="eager" />
         </div>
       </div>
       <dl class="facts">
         <div><dt>What I did</dt><dd>Everything: design, editor, API, hosting and releases.</dd></div>
-        <div><dt>What it takes</dt><dd>Files up to 1 MB, kept for an hour, a day or a week.</dd></div>
+        <div><dt>What it takes</dt><dd>One file up to 1 MB with your HTML, CSS, JavaScript and images inside, kept for an hour, a day or a week.</dd></div>
         <div><dt>Built with</dt><dd>TypeScript, React, Cloudflare Workers, D1, Terraform and GitHub Actions.</dd></div>
       </dl>
     </header>
@@ -65,7 +65,11 @@ const examples = [
         <h2>Running code from strangers, safely</h2>
         <div>
           <p>
-            Tagmoth runs JavaScript that anyone can upload. If that code shared an address with the editor, it could read
+            You choose how a page runs. A static page shows HTML and CSS. An interactive page also runs its JavaScript, as soon
+            as someone opens the link.
+          </p>
+          <p>
+            That means Tagmoth runs JavaScript that anyone can upload. If that code shared an address with the editor, it could read
             what the editor keeps in your browser.
           </p>
           <p>So published pages live on a different address, inside a locked frame that has no access to the page around it.</p>
@@ -125,7 +129,7 @@ const examples = [
     <Blend from="lilac" to="paper" />
 
     <section class="paper made">
-      <h2>Made with one file each</h2>
+      <h2>What you can make with it</h2>
       <a href="https://tagmoth-app.pages.dev/examples/cloud-hop">
         <span class="frame"><Image src={cloudHop} alt="" widths={[600, 1000, 1600, 2128]} sizes="(max-width: 1700px) 88vw, 1536px" /></span>
         <strong>Cloud Hop, a pixel art jumping game</strong>
