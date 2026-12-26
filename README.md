@@ -1,16 +1,30 @@
-# React + Vite
+# priyanshujha.com
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+My portfolio and engineering notes. It is a static [Astro](https://astro.build) site hosted on Vercel.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use Node.js 22.
 
-## React Compiler
+~~~sh
+npm ci
+npm run dev
+~~~
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+"npm run build" checks types and writes the site to "dist". "npm run check:links" then checks every internal link.
 
-## Expanding the ESLint configuration
+## Change it
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| What | Where |
+| --- | --- |
+| Name, role and profile links | [src/config.ts](src/config.ts) |
+| Home page and experience | [src/pages/index.astro](src/pages/index.astro) |
+| Project pages | [src/pages/work](src/pages/work) |
+| The city and other drawings | [src/lib/city.ts](src/lib/city.ts) |
+| Cars and the boat | [src/lib/cars.ts](src/lib/cars.ts), [src/lib/boat.ts](src/lib/boat.ts) |
+| The river, and where the boat stops | [src/components/Voyage.astro](src/components/Voyage.astro), [src/components/Dock.astro](src/components/Dock.astro) |
+| Colors, type and shared styles | [src/styles/global.css](src/styles/global.css) |
+| Tools | [src/data/tools.ts](src/data/tools.ts) |
+| Resume | [public/resume.pdf](public/resume.pdf) |
+
+To add a post, create a Markdown file in [src/content/blog](src/content/blog) with a title, description, date and tags. The file name becomes its address. The home page, RSS feed, sitemap and preview image update on the next build.

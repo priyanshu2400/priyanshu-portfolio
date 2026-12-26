@@ -1,35 +1,31 @@
 {
-  "name": "portfolio",
+  "name": "priyanshu-portfolio",
   "private": true,
-  "version": "0.0.0",
   "type": "module",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview",
+    "check:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
-    "framer-motion": "^13.1.1",
-    "gray-matter": "^4.0.3",
-    "lucide-react": "^1.37.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-markdown": "^10.1.0",
-    "rehype-highlight": "^7.0.2",
-    "remark-gfm": "^4.0.1"
+    "@astrojs/mdx": "8.0.3",
+    "@astrojs/rss": "^4.0.20",
+    "@fontsource-variable/red-hat-mono": "^6.0.0",
+    "@fontsource/mukta": "^6.0.0",
+    "astro": "7.3.8",
+    "satori": "^0.67.1",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
-    "@tailwindcss/vite": "^4.3.3",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "@vitejs/plugin-react": "^6.1.0",
-    "eslint": "^10.9.0",
-    "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.4",
-    "globals": "^17.11.0",
-    "tailwindcss": "^4.3.3",
-    "vite": "^8.2.2"
+    "@astrojs/check": "0.9.8",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.16"
   }
 }

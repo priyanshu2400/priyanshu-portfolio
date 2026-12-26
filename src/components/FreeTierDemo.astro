@@ -1,0 +1,96 @@
+---
+import { limits, number, percent, start, usage, verdict, type Limit } from '../lib/free-tier'
+
+const day = usage(start)
+const bars: [Limit, string][] = [
+  ['requests', 'Requests'],
+  ['read', 'Rows read'],
+  ['written', 'Rows written'],
+]
+---
+
+<free-tier-demo>
+  <div class="traffic">
+    <label>
+      <span>Pages opened a day <output data-opens>{number(start.opens)}</output></span>
+      <input type="range" name="opens" min="0" max="150000" step="1000" value={start.opens} autocomplete="off" />
+    </label>
+    <label>
+      <span>Pages published a day <output data-publishes>{number(start.publishes)}</output></span>
+      <input type="range" name="publishes" min="0" max="8000" step="50" value={start.publishes} autocomplete="off" />
+    </label>
+  </div>
+  <label class="split">
+    <input type="checkbox" name="split" autocomplete="off" />
+    <span>Serve scripts, styles and fonts as static files</span>
+  </label>
+  <dl>
+    {
+      bars.map(([name, label]) => (
+        <div data-limit={name} class:list={{ over: day.share(name) > 100 }}>
+          <dt>{label}</dt>
+          <dd class="amount"><span data-used>{number(day.used[name])}</span> of {number(limits[name])}</dd>
+          <dd class="share" data-share>{percent(day.share(name))}</dd>
+          <dd class="bar" aria-hidden="true"><i style={'width:' + Math.min(100, day.share(name)) + '%'} /></dd>
+        </div>
+      ))
+    }
+  </dl>
+  <p class="verdict" aria-live="polite">{verdict(day)}</p>
+  <p class="assumes">Counts static pages with a chosen name, opened for the first time, and includes cleaning each page up later.</p>
+</free-tier-demo>
+
+<script>
+  import { number, percent, usage, verdict, type Limit } from '../lib/free-tier'
+
+  class FreeTierDemo extends HTMLElement {
+    connectedCallback() {
+      this.addEventListener('input', () => this.draw())
+    }
+
+    draw() {
+      const field = (name: string) => this.querySelector<HTMLInputElement>('[name=' + name + ']')!
+      const opens = Number(field('opens').value)
+      const publishes = Number(field('publishes').value)
+      const day = usage({ opens, publishes, split: field('split').checked })
+      this.querySelector('[data-opens]')!.textContent = number(opens)
+      this.querySelector('[data-publishes]')!.textContent = number(publishes)
+      for (const row of this.querySelectorAll<HTMLElement>('[data-limit]')) {
+        const name = row.dataset.limit as Limit
+        const share = day.share(name)
+        row.classList.toggle('over', share > 100)
+        row.querySelector('[data-used]')!.textContent = number(day.used[name])
+        row.querySelector('[data-share]')!.textContent = percent(share)
+        row.querySelector('i')!.style.width = Math.min(100, share) + '%'
+      }
+      this.querySelector('.verdict')!.textContent = verdict(day)
+    }
+  }
+
+  customElements.define('free-tier-demo', FreeTierDemo)
+</script>
+
+<style>
+  free-tier-demo { display: block; padding: 2rem; border-radius: 1.5rem; background: #eef1fb; color: #17264d; line-height: 1.5; }
+  .traffic { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 2rem; }
+  .traffic span { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; font-weight: 600; }
+  output { font-variant-numeric: tabular-nums; }
+  input[type='range'] { width: 100%; height: 2.75rem; margin: 0; accent-color: #4453c9; cursor: pointer; }
+  .split { display: flex; align-items: center; gap: 0.75rem; min-height: 2.875rem; margin-top: 0.5rem; cursor: pointer; }
+  .split input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: #17264d; }
+  dl { display: grid; gap: 1.375rem; margin: 1.5rem 0; }
+  dl > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 1rem; }
+  dt { font: 700 1.375rem/1.2 var(--display); }
+  .amount { grid-area: 2 / 1; font-variant-numeric: tabular-nums; }
+  .share { grid-area: 1 / 2 / 3; font: 800 clamp(1.75rem, 1.5rem + 1vw, 2.5rem)/1 var(--display); font-variant-numeric: tabular-nums; }
+  .bar { grid-column: 1 / -1; height: 0.875rem; margin-top: 0.5rem; border-radius: 1rem; background: #d5dbf2; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 1rem; background: #4453c9; transition: width 0.2s; }
+  .over .share { color: #c42f20; }
+  .over .bar i { background: #d4382a; }
+  .verdict { min-height: 2.5em; font: 700 1.375rem/1.25 var(--display); }
+  .assumes { margin-top: 0.5rem; }
+  @media (max-width: 700px) {
+    free-tier-demo { padding: 1.25rem; }
+    .traffic { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

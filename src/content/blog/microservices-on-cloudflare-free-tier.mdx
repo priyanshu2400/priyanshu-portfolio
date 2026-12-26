@@ -1,0 +1,188 @@
+---
+title: How I Deployed a Microservice Project on Cloudflare's Free Tier
+description: Tagmoth is a React frontend, two small services, a database and an hourly job, all on Cloudflare's free plan. Here is how they fit together, what each request costs and which limit runs out first.
+date: 2026-12-26
+tags: [Cloudflare, Microservices, Serverless, System Design]
+---
+
+import FreeTierDemo from '../../components/FreeTierDemo.astro'
+import TagmothMap from '../../components/TagmothMap.astro'
+
+[Tagmoth](https://tagmoth-app.pages.dev/) turns one HTML file into a link. You paste a page, choose how long it should live, and send the link to someone. There is no account to create.
+
+Behind that link are a React frontend, two services, a database and a job that runs every hour. The usual way to host that is a server that stays on all day, even when nobody visits. I wanted to run it on a free plan instead, so I built it on Cloudflare.
+
+This is how it works, what Cloudflare takes care of, and the part of the free plan it was wasting.
+
+## One frontend, two services and one database
+
+Each service is a Cloudflare Worker, which is a small program that runs only when a request arrives.
+
+- **The App Worker** handles the editor. It saves pages, checks private keys, limits uploads and cleans up expired pages.
+- **The Viewer Worker** handles published pages. It finds the live version of a page and serves it.
+
+The frontend is one React app. It has the homepage, the editor and the viewer that shows a published page. It isn't deployed on its own. Vite builds it into plain HTML, CSS and JavaScript files, and each Worker is uploaded with a copy of them. A Worker sends those files to the browser, and React runs there.
+
+In front of each Worker is a Cloudflare Pages project, which provides a free address. Behind both is one D1 database, which is Cloudflare's hosted SQLite.
+
+Choose an action to see the path it takes.
+
+<TagmothMap />
+
+I split it in two for safety. Tagmoth runs JavaScript that anyone can upload, and the editor keeps drafts and private keys in the browser. If both lived on one address, an uploaded page could try to read them. With two addresses, the browser keeps them apart. Uploaded scripts also run in a locked frame that can't call other servers.
+
+The two services are deployed separately and each has one job, but they share a database. A strict definition of microservices gives each service its own. Here that would mean copying every published page from one database to the other, which is a lot of work to protect two services from each other when one person runs both.
+
+## The front door is five lines
+
+Each Pages project contains one small file. It takes the request and passes it to the right Worker:
+
+```js
+export default {
+  fetch(request, env) {
+    return env.ORIGIN.fetch(request)
+  },
+}
+```
+
+`env.ORIGIN` is a service binding. It connects one service to another inside Cloudflare, so the call doesn't go over the public internet and needs no address or API key. It also [doesn't count as another request](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/). A visitor passes through two programs and uses one request from the free plan.
+
+That matters when you split a project into services. The split makes the design safer without using up the free plan faster.
+
+## The database does the jobs a server would do
+
+A Worker keeps nothing between requests that I can rely on. Two uploads can run at the same moment in different places. Anything that has to be correct therefore lives in the database.
+
+**Publishing is all or nothing.** The page, its first version and its name are saved in one batch, which D1 runs as a transaction:
+
+```ts
+// Shortened from the App Worker.
+await env.DB.batch([
+  env.DB.prepare('INSERT INTO pages(id, owner_hash, expires) VALUES (?, ?, ?)')
+    .bind(id, await digest(token), expires),
+  env.DB.prepare('INSERT INTO revisions(page, version, html) VALUES (?, 1, ?)')
+    .bind(id, html),
+  env.DB.prepare('INSERT INTO aliases(slug, page, release_after) VALUES (?, ?, ?)')
+    .bind(slug, id, expires + 30 * 86400),
+])
+```
+
+If two people pick the same name at the same time, one of them gets it. The other upload fails completely and leaves nothing behind.
+
+**The storage limit can't be passed.** A free D1 database holds 500 MB. I keep a running total in one row and let the database refuse anything over 350 MiB:
+
+```sql
+CREATE TABLE capacity (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    used INTEGER NOT NULL CHECK (used BETWEEN 0 AND 367001600),
+    entries INTEGER NOT NULL CHECK (entries BETWEEN 0 AND 50000)
+);
+
+CREATE TRIGGER revision_added AFTER INSERT ON revisions BEGIN
+    UPDATE capacity SET used = used + length(CAST(NEW.html AS BLOB)), entries = entries + 1;
+    UPDATE pages SET active = NEW.version, generation = generation + 1 WHERE id = NEW.page;
+END;
+```
+
+When the total would go over, the check fails and the whole upload is undone. No code in the Worker has to remember to count.
+
+**Old edits can't overwrite new ones.** Every change raises the page's `generation` number. An edit has to say which number it started from. If the page has moved on, the edit is rejected with a 409.
+
+**Expiry doesn't depend on the clean-up job.** Every read asks for `expires > unixepoch()`, so a page stops opening the second it expires. The hourly job only frees the space.
+
+## What Cloudflare takes care of
+
+| What I needed | What I used | What the free plan gives |
+| --- | --- | --- |
+| Somewhere to run two services | Workers | 100,000 requests a day, 10 ms of processor time each |
+| Somewhere to keep the frontend | Workers static assets | Free storage, up to 20,000 files of 25 MiB each |
+| Two addresses with HTTPS | Pages | Free `pages.dev` addresses |
+| Calls between services | Service bindings | No extra request charge |
+| A database | D1 | 5 million rows read and 100,000 rows written a day, 500 MB per database |
+| A job every hour | Cron triggers | 5 per account |
+| Backups | D1 Time Travel | Restore to any minute in the last 7 days |
+
+I checked these on 26 December 2026. Cloudflare can change them, so look at the current [Workers](https://developers.cloudflare.com/workers/platform/limits/) and [D1](https://developers.cloudflare.com/d1/platform/limits/) limits before you plan around them.
+
+Three things make this a good fit for a small project:
+
+- **Nothing runs when nobody visits.** There is no idle server to pay for or keep awake.
+- **Waiting is free.** The 10 ms limit counts only the time the code is working. Time spent waiting for the database isn't included.
+- **It stops before it charges.** Past the daily limit, requests fail until midnight UTC. A busy day can take the site down, but it can't send me a bill.
+
+## What each action costs
+
+Limits mean little until you know what one visitor uses. I ran both Workers and the database on my laptop, opened pages in a browser and counted.
+
+| Action | Requests | Rows read | Rows written |
+| --- | --- | --- | --- |
+| Open a published page | 3 | 4 | 0 |
+| Open the editor and publish | 15 | 3 | 14 |
+| Clean up that page later | 0 | 11 | 7 |
+
+One publish writes 14 rows because every index, counter and name adds its own write. Reads stay small because each lookup uses an index. They stayed the same with 300 other pages in the database.
+
+Change the traffic and see which limit runs out first.
+
+<FreeTierDemo />
+
+For Tagmoth, it's requests. At 3 per visit, 100,000 requests is about 33,000 page views a day. Those views use less than 3% of the database reads.
+
+## The part it was wasting
+
+A published page is one document, so why does opening it take 3 requests? The other two are the JavaScript and CSS files of the viewer.
+
+Cloudflare serves static files for free, and they don't count towards the 100,000. But that only applies when [no code runs for them](https://developers.cloudflare.com/pages/functions/pricing/). My five-line front door runs for every request, including each script, font and icon. Two of the three requests in every visit go on files that could cost nothing.
+
+The fix is to put a copy of the built frontend in the Pages projects too, and add a `_routes.json` that keeps the code away from those files:
+
+```json
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": ["/assets/*", "/theme.js", "/mark.svg"]
+}
+```
+
+I tried it on a local copy and counted again. Every page still loaded.
+
+| Page | Counted requests before | After |
+| --- | --- | --- |
+| Published page | 3 | 1 |
+| Published page with JavaScript | 4 | 2 |
+| Homepage | 15 | 1 |
+| Editor | 11 | 1 |
+
+With this change, opening a published page would cost a third of what it does today, and the same free plan would cover about 100,000 views a day. Tick the box in the calculator above to see the difference.
+
+This isn't on the live site yet. File names change when the code does, so the Pages projects and the Workers would have to be released together. If they drift apart, a page can ask for a file that no longer exists.
+
+## Releasing without a server to log in to
+
+Two tools share the work. **Terraform** creates the database and the two Workers, and it refuses to delete the database. **Wrangler**, Cloudflare's command line tool, uploads the code.
+
+Terraform goes first. Then a release script takes over and works in a fixed order:
+
+1. Note the version of each Worker that is live now.
+2. Update the database tables.
+3. Deploy the Viewer Worker, then the App Worker.
+4. Publish, open and delete a real page on the live site.
+5. If that fails, put both Workers back to the versions from step 1.
+
+Going back restores the code but not the database. Every table change therefore has to work with the previous version of the code too.
+
+GitHub Actions runs the tests on every push, which is free for a public repository. The automatic release job is written but still switched off, so step 5 hasn't had to rescue a release from there yet.
+
+## When the free plan isn't enough
+
+This setup suits short requests and small data. I would look elsewhere for work that needs seconds of processor time, such as video, or for a database that will grow past 500 MB.
+
+If Tagmoth outgrew the daily requests, the [paid plan](https://developers.cloudflare.com/workers/platform/pricing/) starts at $5 a month and includes 10 million requests a month. The code would stay the same.
+
+## What I learned
+
+Count before you optimise. The database looked like the part to worry about, and page views barely touch it. The requests go on fonts and scripts.
+
+A free plan also makes you design better. With no server to lean on, I had to put the rules in the database, where two uploads at once can't break them. I would keep that part on any plan.
+
+The code is [on GitHub](https://github.com/priyanshu2400/tagmoth), and you can [publish a page](https://tagmoth-app.pages.dev/editor) to see it work.

@@ -1,0 +1,126 @@
+---
+import '@fontsource-variable/red-hat-mono/wght.css'
+import '@fontsource/mukta/latin-400.css'
+import '@fontsource/mukta/latin-600.css'
+import '../styles/global.css'
+import Blend from '../components/Blend.astro'
+import { links, site } from '../config'
+import { furnish } from '../lib/city'
+
+interface Props {
+  title?: string
+  description?: string
+  image?: string
+  type?: 'website' | 'article'
+  schema?: Record<string, unknown>
+  noindex?: boolean
+  theme?: 'day' | 'lilac' | 'night' | 'sun'
+  /** Color of the last section, which fades into the footer. */
+  last?: 'day' | 'lilac' | 'night' | 'sun' | 'paper'
+}
+
+const { title, description = site.description, image = '/og/home.png', type = 'website', schema, noindex, theme = 'day', last = 'day' } = Astro.props
+const pageTitle = title ? title + ' | ' + site.name : site.title
+const canonical = new URL(Astro.url.pathname, Astro.site).href
+const imageUrl = new URL(image, Astro.site).href
+const themeColor = { day: '#a5dfda', lilac: '#d9d0ff', night: '#1b2459', sun: '#ffdc73' }[theme]
+const lighthouse = furnish('lighthouse')
+const menu = [
+  { label: 'Projects', section: 'projects', path: '/work/' },
+  { label: 'Experience', section: 'experience' },
+  { label: 'Writing', section: 'writing', path: '/blog/' },
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content={themeColor} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? site.title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
+    <slot name="head" />
+  </head>
+  <body class={theme}>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <a class="name" href="/">{site.name}</a>
+      <nav aria-label="Main">
+        {
+          menu.map(({ label, section, path }) => (
+            <a href={'/#' + section} data-for={section} aria-current={path && Astro.url.pathname.startsWith(path) ? 'true' : undefined}>
+              {label}
+            </a>
+          ))
+        }
+        <a href={links.resume}>Resume</a>
+      </nav>
+    </header>
+    <main id="main"><slot /></main>
+    {last !== 'day' && <Blend from={last} to="day" via={last === 'night' ? '#5b83c9' : undefined} />}
+    <footer class="day">
+      <svg viewBox={lighthouse.viewBox} aria-hidden="true" set:html={lighthouse.drawing} />
+      <div>
+        <h2 class="title">Say hello</h2>
+        <a class="email" href={links.email}>{links.email.replace('mailto:', '')}</a>
+        <div class="actions">
+          <a class="btn" href={links.linkedin}>LinkedIn</a>
+          <a class="btn" href={links.github}>GitHub</a>
+          <a class="btn alt" href={links.resume}>Resume</a>
+        </div>
+        <p>© {new Date().getFullYear()} {site.name}. <a href="/rss.xml">RSS</a></p>
+      </div>
+    </footer>
+    <slot name="end" />
+    <script>
+      // Mark the section being read in the menu.
+      const sections = document.querySelectorAll<HTMLElement>('#projects, #experience, #writing')
+      const observer = new IntersectionObserver(
+        (entries) => {
+          for (const { target, isIntersecting } of entries) {
+            const link = document.querySelector('nav [data-for="' + target.id + '"]')
+            if (isIntersecting) link?.setAttribute('aria-current', 'true')
+            else link?.removeAttribute('aria-current')
+          }
+        },
+        { rootMargin: '-40% 0px -60% 0px' },
+      )
+      sections.forEach((section) => observer.observe(section))
+    </script>
+  </body>
+</html>
+
+<style>
+  .name { position: absolute; z-index: 5; left: 2rem; top: 1.75rem; font: 700 1.5rem/1.6 var(--display); text-decoration: none; }
+  nav { position: fixed; z-index: 10; right: 2rem; top: 1.5rem; display: flex; gap: 0.25rem; padding: 0.375rem; border-radius: 1rem; background: #fff; color: #17264d; font-weight: 600; box-shadow: 0 0.25rem 1.25rem rgb(23 38 77 / 0.16); }
+  nav a { display: grid; place-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 0.75rem; text-decoration: none; }
+  nav a:hover { background: #e9ecfa; }
+  nav a[aria-current] { background: #ffe08a; }
+  footer { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); align-items: center; gap: 2rem; padding: 0 var(--pad) 3rem; overflow-x: clip; }
+  footer svg { order: 1; width: 100%; overflow: visible; }
+  .email { display: inline-block; margin: 1.5rem 0 2.5rem; font: 600 clamp(1.25rem, 0.7rem + 2.4vw, 2.75rem)/1.2 var(--display); }
+  footer p { margin-top: 4rem; }
+  @media (max-width: 1000px) { footer { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } }
+  @media (max-width: 700px) {
+    .name { left: 1.25rem; top: 1.25rem; }
+    nav { inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom)); justify-content: space-between; gap: 0; font-size: clamp(0.9375rem, 0.5rem + 2vw, 1.0625rem); }
+    nav a { flex: auto; padding: 0 0.375rem; }
+    footer { padding-bottom: 7rem; grid-template-columns: minmax(0, 1fr); }
+    footer svg { width: min(100%, 22rem); }
+    footer p { margin-top: 3rem; }
+  }
+</style>

@@ -1,0 +1,187 @@
+---
+import { Image } from 'astro:assets'
+import editor from '../../assets/tagmoth/editor.png'
+import cloudHop from '../../assets/tagmoth/cloud-hop.png'
+import menu from '../../assets/tagmoth/menu.png'
+import palette from '../../assets/tagmoth/palette.png'
+import timer from '../../assets/tagmoth/timer.png'
+import Blend from '../../components/Blend.astro'
+import ReleaseDemo from '../../components/ReleaseDemo.astro'
+import Base from '../../layouts/Base.astro'
+import { furnish, nightBox, nightObservatory } from '../../lib/city'
+
+const description = 'How I built Tagmoth, which turns one HTML file into a live link, and how it runs uploaded JavaScript safely.'
+const shop = furnish('shop')
+const examples = [
+  { name: 'A bakery menu', slug: 'menu', image: menu },
+  { name: 'A focus timer', slug: 'timer', image: timer },
+  { name: 'A color palette', slug: 'palette', image: palette },
+]
+---
+
+<Base title="Tagmoth, one HTML file, one live link" description={description} image="/og/tagmoth.png" theme="lilac" last="night">
+  <article>
+    <header class="lilac">
+      <div class="split first">
+        <div class="copy">
+          <h1 class="title">Tagmoth</h1>
+          <p class="say">One HTML file becomes one live link that you can update, restore or let expire.</p>
+          <div class="actions">
+            <a class="btn" href="https://tagmoth-app.pages.dev/">Open Tagmoth</a>
+            <a class="btn alt" href="https://github.com/priyanshu2400/tagmoth">View the code</a>
+          </div>
+        </div>
+        <svg class="shop" viewBox={shop.viewBox} aria-hidden="true" set:html={shop.drawing} />
+      </div>
+      <div class="editor">
+        <div class="screen">
+          <Image src={editor} alt="The Tagmoth editor, with code on the left and a live preview on the right" widths={[600, 1000, 1600, 2400]} sizes="(max-width: 1700px) 88vw, 1536px" loading="eager" />
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>What I did</dt><dd>Everything: design, editor, API, hosting and releases.</dd></div>
+        <div><dt>What it takes</dt><dd>Files up to 1 MB, kept for an hour, a day or a week.</dd></div>
+        <div><dt>Built with</dt><dd>TypeScript, React, Cloudflare Workers, D1, Terraform and GitHub Actions.</dd></div>
+      </dl>
+    </header>
+
+    <Blend from="lilac" to="paper" />
+
+    <section class="paper part">
+      <h2>Small pages rarely get shared</h2>
+      <div>
+        <p>
+          A quick game or a menu is easy to make, and AI tools have made it easier. Sharing it still means an account, a
+          repository and a hosting setup, so most of these pages never leave the laptop.
+        </p>
+        <p>I wanted the shortest path from a file to a link. You paste, publish and send it.</p>
+      </div>
+    </section>
+
+    <Blend from="paper" to="night" via="#8f86dd" />
+
+    <section class="night">
+      <div class="part">
+        <h2>Running code from strangers, safely</h2>
+        <div>
+          <p>
+            Tagmoth runs JavaScript that anyone can upload. If that code shared an address with the editor, it could read
+            what the editor keeps in your browser.
+          </p>
+          <p>So published pages live on a different address, inside a locked frame that has no access to the page around it.</p>
+        </div>
+      </div>
+      <div class="origins">
+        <div class="origin">
+          <h3>tagmoth-app.pages.dev</h3>
+          <p>The editor. It holds your drafts and the private key that lets you edit a page.</p>
+        </div>
+        <div class="origin">
+          <h3>tagmoth.pages.dev</h3>
+          <p>Published pages. It shows the page and its controls.</p>
+          <div class="locked">
+            <h4>Locked frame</h4>
+            <p>The uploaded code runs here.</p>
+            <ul>
+              <li>Can draw, animate and respond to clicks</li>
+              <li class="no">Can't call other servers</li>
+              <li class="no">Can't open pop-ups or submit forms</li>
+              <li class="no">Can't read the page around it</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <Blend from="night" to="sun" via="#d0678f" />
+
+    <section class="sun part">
+      <h2>The link never changes</h2>
+      <div>
+        <p>
+          Every update is saved as a new version at the same address. A page can hold five, and you can go back to any of them.
+          If you edit from two tabs, the older edit is rejected, so it can't overwrite the newer one.
+        </p>
+        <p>There are no accounts. You get a private key when you publish, and Tagmoth stores only its hash.</p>
+      </div>
+    </section>
+
+    <Blend from="sun" to="lilac" />
+
+    <section class="lilac part ship">
+      <div>
+        <h2>Built to undo a bad release</h2>
+        <p>
+          I'm the only person running this, so I wrote a release script that can clean up after itself. It deploys both
+          services, then publishes, opens and deletes a real page on the live site. If that fails, it restores the previous
+          version.
+        </p>
+        <p>Ship one and see.</p>
+        <a class="btn" href="/blog/microservices-on-cloudflare-free-tier/">How it runs on a free plan</a>
+      </div>
+      <ReleaseDemo />
+    </section>
+
+    <Blend from="lilac" to="paper" />
+
+    <section class="paper made">
+      <h2>Made with one file each</h2>
+      <a href="https://tagmoth-app.pages.dev/examples/cloud-hop">
+        <span class="frame"><Image src={cloudHop} alt="" widths={[600, 1000, 1600, 2128]} sizes="(max-width: 1700px) 88vw, 1536px" /></span>
+        <strong>Cloud Hop, a pixel art jumping game</strong>
+      </a>
+      <ul>
+        {
+          examples.map((example) => (
+            <li>
+              <a href={'https://tagmoth-app.pages.dev/examples/' + example.slug}>
+                <span class="frame"><Image src={example.image} alt="" widths={[300, 480, 780]} sizes="(max-width: 700px) 88vw, 480px" /></span>
+                <strong>{example.name}</strong>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+
+  <Blend from="paper" to="night" via="#8f86dd" />
+  <a class="next-story night" href="/work/obx/">
+    <span>Next door</span>
+    <strong class="title">OBX</strong>
+    <svg viewBox={nightBox} aria-hidden="true" set:html={nightObservatory()} />
+  </a>
+</Base>
+
+<style>
+  .shop { width: min(100%, 44rem); padding: 0 4rem; margin: auto; }
+  .editor { padding: var(--gap) var(--pad); }
+  .origins { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1rem; padding: var(--gap) var(--pad) 0; }
+  .origin { padding: clamp(1.5rem, 3vw, 2.5rem); border-radius: 1.5rem; background: var(--panel); }
+  .origin h3 { margin-bottom: 0.5rem; font-size: clamp(1.5rem, 1.2rem + 1vw, 2.125rem); overflow-wrap: anywhere; }
+  .locked { margin-top: 1.75rem; padding: clamp(1.25rem, 2.5vw, 2rem); border-radius: 1.25rem; background: #ffd873; color: #17264d; }
+  .locked h4 { font-size: 1.625rem; }
+  .locked ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1.5rem; margin-top: 1.25rem; }
+  .locked li { padding-left: 1.75rem; text-indent: -1.75rem; }
+  .locked li::before { content: '✓' / 'Allowed:'; display: inline-block; width: 1.75rem; text-indent: 0; font-weight: 600; }
+  .locked .no::before { content: '✕' / 'Blocked:'; color: #a82a1c; }
+  .ship { align-items: center; }
+  .ship h2 { margin-bottom: 1.5rem; }
+  .ship .btn { margin-top: 1.75rem; }
+  .made { padding: 0 var(--pad); }
+  .made h2 { margin-bottom: 2.5rem; font-size: clamp(2.25rem, 1.4rem + 3vw, 4rem); }
+  .made a { display: block; text-decoration: none; }
+  .made a:hover strong { text-decoration: underline; }
+  .made strong { display: block; margin-top: 1rem; font: 700 1.5rem/1.2 var(--display); }
+  .frame { display: block; overflow: hidden; border-radius: 1.5rem; }
+  .frame img { width: 100%; transition: transform 0.3s; }
+  .made a:hover img { transform: scale(1.02); }
+  .made ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 3rem; }
+  .made li .frame { aspect-ratio: 4 / 5; }
+  .made li img { height: 100%; object-fit: cover; object-position: top; }
+  @media (max-width: 1000px) {
+    .shop { width: min(100%, 30rem); padding: 0 2rem; }
+    .origins, .locked ul { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 700px) { .made ul { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; } }
+</style>

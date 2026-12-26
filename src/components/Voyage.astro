@@ -1,0 +1,321 @@
+---
+// A boat that sails down the page as you scroll, and stops at a dock in each section.
+---
+
+<svg class="river" aria-hidden="true"></svg>
+<div class="sea" aria-hidden="true">
+  <svg class="boat" viewBox="-170 -150 340 300">
+    <g class="wake"></g>
+    <g class="ring"></g>
+    <g class="bob"></g>
+  </svg>
+</div>
+
+<script>
+  import { drawBoat } from '../lib/boat'
+  import { slowScroll } from '../lib/glide'
+
+  type Spot = { x: number; y: number }
+  /** A place where the boat waits, and the scroll positions between which it stays there. */
+  type Stop = { index: number; from: number; to: number; size: number; dock?: Element }
+
+  const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!
+  const [river, sea, boat] = [$<SVGSVGElement>('.river'), $<HTMLElement>('.sea'), $<SVGSVGElement>('.boat')]
+  const [wake, ring, hull] = [$<SVGGElement>('.boat .wake'), $<SVGGElement>('.boat .ring'), $<SVGGElement>('.boat .bob')]
+  const docks = [...document.querySelectorAll('.dock')]
+  const wide = matchMedia('(min-width: 1191px)')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  /** How much scrolling the boat takes to pick up speed, and to slow down again. */
+  const ease = 90
+
+  // The river takes on the light of each section. It has no banks where the page is already open sea.
+  const zones: [selector: string, water: string, foam: string, bank: string, open?: boolean][] = [
+    ['.hero', '#a5dfda', '#c9eeea', '#c9eeea', true],
+    ['#tagmoth', '#93d2ea', '#c5e9f5', '#bfb0fa'],
+    ['#obx', '#33509c', '#4d6fbd', '#121840'],
+    ['#ppec', '#86c6d6', '#c2e4e6', '#f07c5e'],
+    ['#experience', '#8accd9', '#c8e9e8', '#ee9d70'],
+    ['.garden', '#84d2e6', '#c5ecf2', '#8cc257'],
+    ['#writing', '#84d2de', '#c9eee9', '#f0bf35'],
+    ['.tools', '#a5dfda', '#c9eeea', '#c9eeea', true],
+  ]
+
+  // `seen` is the distance sailed in view. Off the edge of the page, the boat can hurry.
+  let route: (Spot & { along: number; seen: number })[] = []
+  let stops: Stop[] = []
+  let pace: { scroll: number; seen: number }[] = []
+  let bottom = 0
+  let [position, angle, direction, facing, last, frame] = [0, 0, 1, NaN, 0, 0]
+  const headings = new Map<number, ReturnType<typeof drawBoat>>()
+
+  function chart() {
+    const [width, height] = [document.documentElement.clientWidth, innerHeight]
+    const place = (element: Element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect()
+      return { x: left, right, y: top + scrollY, bottom: bottom + scrollY }
+    }
+    const mooring = (selector: string) => {
+      const { a, e, f } = $<SVGGElement>(selector).getScreenCTM()!
+      return { x: e, y: f + scrollY, size: a }
+    }
+    const [start, end] = [mooring('.city .moored'), mooring('footer .moored')]
+    const size = wide.matches ? 0.8 : 0.66
+    const [out, off] = [-150 * size, width + 150 * size]
+    const hidden = (x: number) => x < -90 * size || x > width + 90 * size
+
+    route = [{ x: start.x, y: start.y, along: 0, seen: 0 }]
+    stops = []
+    const here = () => route[route.length - 1]
+    const curve = (a: Spot, b: Spot, to: Spot) => {
+      const from = here()
+      const steps = Math.max(6, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 14))
+      for (let i = 1; i <= steps; i++) {
+        const [t, u] = [i / steps, 1 - i / steps]
+        const mix = (key: 'x' | 'y') => u ** 3 * from[key] + 3 * u * u * t * a[key] + 3 * u * t * t * b[key] + t ** 3 * to[key]
+        const [x, y, before] = [mix('x'), mix('y'), here()]
+        const length = Math.hypot(x - before.x, y - before.y)
+        route.push({ x, y, along: before.along + length, seen: before.seen + length * (hidden(x) ? 0.03 : 1) })
+      }
+    }
+    const down = (x: number, y: number, bend = 0.5) => {
+      const from = here()
+      const reach = (y - from.y) * bend
+      curve({ x: from.x, y: from.y + reach }, { x, y: y - reach }, { x, y })
+    }
+    const across = (x: number, y: number) => {
+      const from = here()
+      curve({ x: (from.x + x) / 2, y: from.y }, { x: (from.x + x) / 2, y }, { x, y })
+    }
+    const wander = (x: number, y: number) => {
+      const from = here()
+      const bends = Math.max(1, Math.round((y - from.y) / 280))
+      for (let i = 1; i <= bends; i++) down(i === bends ? x : x + (i % 2 ? 9 : -9), from.y + ((y - from.y) * i) / bends)
+    }
+    const wait = (from: number, to: number, size: number, dock?: Element) => stops.push({ index: route.length - 1, from, to, size, dock })
+    // The boat is at its dock from a little before the place where a link to the section lands, until the dock nears the top.
+    const stop = (dock: Element) => {
+      const section = dock.closest('section')!
+      const landing = place(section).y - parseFloat(getComputedStyle(section).scrollMarginTop)
+      const { y } = here()
+      wait(Math.max(landing - height * 0.32, y - height * 0.72), Math.max(landing + ease, y - height * 0.25), size, dock)
+    }
+
+    const unit = 34 * start.size
+    wait(0, Math.max(height * 0.03, start.y - height * 0.65), start.size)
+
+    if (wide.matches) {
+      const channel = Math.max(start.x - 4.7 * unit, place($('.intro')).right + 30)
+      curve({ x: start.x - 3 * unit, y: start.y - 1.73 * unit }, { x: channel, y: start.y - 2.6 * unit }, { x: channel, y: start.y + 1.6 * unit })
+      down(channel, place($('.hero')).bottom - 30)
+      docks.forEach((dock, i) => {
+        const [at, section] = [place(dock), place(dock.closest('section')!)]
+        if (i && docks[i - 1].closest('section')!.nextElementSibling?.matches('.skyline')) {
+          // Leave the page beside the skyline, and come back in front of it.
+          const { y } = here()
+          down(out, y + 230, 0.6)
+          down(out, section.y + 5)
+          down(at.x, at.y - 70, 0.62)
+        } else down(at.x, section.y - 10, 0.62)
+        down(at.x, at.y)
+        stop(dock)
+        // Clear the end of the section before turning, so the sail doesn't cover it.
+        wander(at.x, section.bottom + 45)
+      })
+      wander(here().x, place($('footer')).y)
+      curve({ x: here().x, y: end.y + 110 }, { x: end.x + 104, y: end.y + 60 }, end)
+    } else {
+      curve({ x: start.x - 3 * unit, y: start.y - 1.73 * unit }, { x: out / 2, y: start.y - 2 * unit }, { x: out, y: start.y - 2 * unit })
+      docks.forEach((dock, i) => {
+        const { x, y } = place(dock)
+        const [from, to] = i % 2 ? [off, out] : [out, off]
+        down(from, y - 16)
+        across(x, y)
+        stop(dock)
+        across(to, y + 16)
+      })
+      down(off, end.y + 40)
+      curve({ x: off - 40, y: end.y + 70 }, { x: end.x + 60, y: end.y + 35 }, end)
+    }
+    bottom = place($('footer')).bottom
+    wait(bottom - height - 12, bottom, end.size)
+
+    // Between two stops, sail at the steadiest speed that keeps the boat on the screen. On a graph of
+    // scrolling against distance, that is a string pulled tight between the edges of the screen.
+    pace = [{ scroll: 0, seen: 0 }]
+    stops.slice(1).forEach((next, i) => {
+      const { index, to } = stops[i]
+      const from = Math.max(to + 1, next.from)
+      const leg = route.slice(index, next.index + 1)
+      const [first, final] = [0, leg.length - 1]
+      const edge = (screen: (y: number) => number, other: number) =>
+        leg.map(({ x, y }, i) => (i === first ? to : i === final ? from : hidden(x) ? other : Math.min(from, Math.max(to, y - height * screen(y)))))
+      // The lighthouse sits lower on the screen than the docks do.
+      const near = (y: number) => (next.dock ? 0 : Math.min(1, Math.max(0, 1 - (end.y - y) / (height * 0.8))))
+      const early = edge((y) => 0.86 + 0.3 * near(y), to)
+      const late = edge(() => (wide.matches ? 0.14 : -0.06), from)
+      for (let i = 1; i <= final; i++) early[i] = Math.max(early[i], early[i - 1])
+      for (let i = final - 1; i > 0; i--) late[i] = Math.max(early[i], Math.min(late[i], late[i + 1]))
+
+      let [at, scroll] = [first, to]
+      pace.push({ scroll, seen: leg[at].seen })
+      while (at < final) {
+        let [least, most, leastAt, mostAt] = [-Infinity, Infinity, at, at]
+        let bend = final
+        let value = from
+        for (let i = at + 1; i <= final; i++) {
+          const span = leg[i].seen - leg[at].seen
+          const [low, high] = [(early[i] - scroll) / span, (late[i] - scroll) / span]
+          if (low > most) [bend, value] = [mostAt, late[mostAt]]
+          else if (high < least) [bend, value] = [leastAt, early[leastAt]]
+          if (low > most || high < least) break
+          if (low >= least) [least, leastAt] = [low, i]
+          if (high <= most) [most, mostAt] = [high, i]
+        }
+        ;[at, scroll] = [bend, value]
+        pace.push({ scroll, seen: leg[at].seen })
+      }
+    })
+
+    // Draw the river along the same route, with a pool at each dock.
+    sea.style.height = bottom + 'px'
+    river.setAttribute('width', String(width))
+    river.setAttribute('height', String(bottom))
+    const spans = zones.map(([selector]) => place($(selector)))
+    const fades = (['water', 'foam', 'bank'] as const).map((name, layer) => {
+      const stops = zones.flatMap((zone, i) => {
+        const until = Math.min(spans[i].bottom, spans[i + 1]?.y ?? Infinity)
+        return [spans[i].y + (zone[0] === '.garden' ? 70 : 0), until].map(
+          (y) => '<stop offset="' + (y / bottom).toFixed(5) + '" stop-color="' + zone[layer + 1] + '" stop-opacity="' + (zone[4] ? 0 : 1) + '"/>',
+        )
+      })
+      return '<linearGradient id="' + name + '" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="' + bottom + '">' + stops.join('') + '</linearGradient>'
+    })
+    const pools = docks.map((dock) => place(dock))
+    // The river and its pools are one shape, so a pool doesn't show through where the river fades out.
+    const layer = (name: string, breadth: number) => {
+      const bank = (side: number) => route.map(({ x, y }, i) => {
+        const [a, b] = [route[Math.max(0, i - 1)], route[Math.min(route.length - 1, i + 1)]]
+        const reach = (side * breadth * size) / 2 / Math.hypot(b.x - a.x, b.y - a.y)
+        return (x - (b.y - a.y) * reach).toFixed(1) + ' ' + (y + (b.x - a.x) * reach).toFixed(1)
+      })
+      const [rx, ry] = [(breadth / 2 + 42) * size, (breadth / 2 + 14) * size]
+      const arc = 'a' + rx + ' ' + ry + ' 0 1 1 '
+      const shapes = pools.map(({ x, y }) => 'M' + (x - rx) + ' ' + (y - 4) + arc + 2 * rx + ' 0' + arc + -2 * rx + ' 0z')
+      return '<path d="M' + [...bank(-1), ...bank(1).reverse()].join('L') + 'z' + shapes.join('') + '" fill="url(#' + name + ')"/>'
+    }
+    let ripples = ''
+    for (let i = 9, side = 1; i < route.length; i += 13, side = -side) {
+      const { x, y } = route[i]
+      const open = zones.some((zone, k) => zone[4] && y > spans[k].y - 60 && y < spans[k].bottom + 120)
+      if (open || pools.some((pool) => Math.hypot(pool.x - x, pool.y - y) < 110)) continue
+      ripples += 'M' + (x + side * 20 * size - 9).toFixed(1) + ' ' + (y + side * 9).toFixed(1) + 'q4.5 -4 9 0t9 0'
+    }
+    river.innerHTML = '<defs>' + fades.join('') + '</defs>' + layer('bank', 146) + layer('foam', 124) + layer('water', 108) +
+      '<path d="' + ripples + '" fill="none" stroke="url(#foam)" stroke-width="2.5" stroke-linecap="round"/>'
+  }
+
+  /** The first point on the route where this value is reached, as an index with a fraction. */
+  function find(key: 'along' | 'seen', value: number) {
+    let [low, high] = [0, route.length - 1]
+    while (high - low > 1) {
+      const middle = (low + high) >> 1
+      if (route[middle][key] < value) low = middle
+      else high = middle
+    }
+    const span = route[high][key] - route[low][key]
+    return low + (span ? Math.min(1, Math.max(0, (value - route[low][key]) / span)) : 0)
+  }
+  function read(index: number) {
+    const low = Math.min(route.length - 2, Math.max(0, Math.floor(index)))
+    const [a, b, t] = [route[low], route[low + 1], index - low]
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, along: a.along + (b.along - a.along) * t }
+  }
+
+  /** How far the boat should have sailed at the current scroll position. */
+  function goal() {
+    if (still.matches) {
+      // Without motion, the boat is simply at the closest stop.
+      const away = ({ from, to }: Stop) => Math.max(from - scrollY, scrollY - to, 0)
+      return route[stops.reduce((best, stop) => (away(stop) < away(best) ? stop : best)).index].seen
+    }
+    // The address bar on a phone changes the height of the screen, and with it where the page ends.
+    const [left, end] = [stops[stops.length - 2].to, pace[pace.length - 1].scroll]
+    const spot = scrollY <= left ? scrollY : left + ((scrollY - left) * (end - left)) / Math.max(1, bottom - innerHeight - 12 - left)
+    const at = (scroll: number) => {
+      const next = pace.findIndex((point) => point.scroll > scroll)
+      if (next < 0) return pace[pace.length - 1].seen
+      const [a, b] = [pace[Math.max(0, next - 1)], pace[next]]
+      return a.seen + ((b.seen - a.seen) * (scroll - a.scroll)) / (b.scroll - a.scroll || 1)
+    }
+    // Average over the scrolling just before and after, so the boat eases in and out of its stops.
+    const reach = Math.max(0, Math.min(ease, spot, end - spot))
+    let total = 0
+    for (let i = -6; i <= 6; i++) total += at(spot + (reach * i) / 6)
+    return total / 13
+  }
+
+  function sail(now: number) {
+    const passed = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60
+    last = now
+    const target = goal()
+    const gap = target - position
+    const step = still.matches ? gap : gap * (1 - Math.exp(-passed / 0.11))
+    position += step
+    if (Math.abs(gap) > 4) direction = Math.sign(gap)
+
+    const index = find('seen', position)
+    const { x, y, along } = read(index)
+    const [behind, ahead] = [read(find('along', along - 7)), read(find('along', along + 7))]
+    // Turn the direction on the screen into a direction on the ground.
+    const [right, low] = [((ahead.x - behind.x) * direction) / 0.866, ((ahead.y - behind.y) * direction) / 0.5]
+    let turn = Math.atan2(low - right, low + right) - angle
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+    angle += still.matches || Number.isNaN(facing) ? turn : turn * (1 - Math.exp(-passed / 0.14))
+
+    const heading = ((Math.round(angle / (Math.PI / 36)) % 72) + 72) % 72
+    if (heading !== facing) {
+      facing = heading
+      if (!headings.has(heading)) headings.set(heading, drawBoat((heading * Math.PI) / 36))
+      const drawing = headings.get(heading)!
+      wake.innerHTML = drawing.wake
+      ring.innerHTML = drawing.water
+      hull.innerHTML = drawing.hull
+    }
+    const next = Math.max(1, stops.findIndex((stop) => stop.index >= index))
+    const [from, to] = [stops[next - 1], stops[next]]
+    const size = from.size + ((to.size - from.size) * (index - from.index)) / (to.index - from.index)
+    boat.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) scale(' + size.toFixed(3) + ')'
+    wake.style.opacity = String(passed ? Math.min(0.65, Math.abs(step / passed) / 420).toFixed(2) : 0)
+    for (const { dock, index: spot } of stops) dock?.classList.toggle('here', Math.abs(route[spot].seen - position) < 24)
+
+    if (Math.abs(gap) > 0.3 || Math.abs(turn) > 0.02) frame = requestAnimationFrame(sail)
+    else {
+      wake.style.opacity = '0'
+      frame = 0
+    }
+  }
+  function wakeUp() {
+    if (frame) return
+    last = 0
+    frame = requestAnimationFrame(sail)
+  }
+
+  document.documentElement.classList.add('sailing')
+  slowScroll(still)
+  new ResizeObserver(() => {
+    chart()
+    position = goal()
+    wakeUp()
+  }).observe(document.body)
+  addEventListener('scroll', wakeUp, { passive: true })
+</script>
+
+<style>
+  .river, .sea { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
+  .river { z-index: 0; }
+  .sea { z-index: 2; width: 100%; overflow: clip; }
+  .boat { position: absolute; left: -170px; top: -150px; width: 340px; height: 300px; max-width: none; overflow: visible; will-change: transform; }
+  .bob { animation: bob 3.5s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(4px) rotate(1.5deg); } }
+  :global(.sailing .moored) { visibility: hidden; }
+</style>

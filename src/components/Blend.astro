@@ -1,0 +1,73 @@
+---
+// Fades one section's color into the next. It also makes the space between them.
+type Color = 'day' | 'lilac' | 'night' | 'coral' | 'dusk' | 'grass' | 'sun' | 'paper'
+
+interface Props {
+  from: Color
+  to: Color
+  /** A color to pass through, for skies that would turn muddy on the way. */
+  via?: string
+  short?: boolean
+  /** Leaves room for the river to cross. */
+  tall?: boolean
+  /** Ends in a city on the horizon, with the sky behind it glowing in this color. */
+  skyline?: string
+}
+const { from, to, via, short, tall, skyline } = Astro.props
+
+const mix = (a: string, b: string, amount: number) => 'color-mix(in oklab, ' + b + ' ' + +(amount * 100).toFixed(1) + '%, ' + a + ')'
+const [start, end] = ['var(--' + from + ')', skyline ?? 'var(--' + to + ')']
+const stops = Array.from({ length: 13 }, (_, i) => {
+  const t = i / 12
+  // Start and finish slowly, so neither edge shows.
+  const eased = t * t * (3 - 2 * t)
+  return via ? mix(mix(start, via, eased), mix(via, end, eased), eased) : mix(start, end, eased)
+})
+
+// Buildings in the color of the next section, so they grow out of it.
+function buildings(seed: number, low: number, high: number) {
+  let shapes = ''
+  let windows = ''
+  for (let x = -10, i = 1; x < 1610; i++) {
+    const random = (k: number) => Math.abs(Math.sin((i + seed) * k) * 43758.5) % 1
+    const [width, height] = [Math.round(44 + random(12.9) * 52), Math.round(low + random(78.2) * (high - low))]
+    const top = 260 - height
+    shapes += 'M' + x + ' 262V' + top + (random(3.7) > 0.72 ? 'l' + width / 2 + ' -18l' + width / 2 + ' 18' : 'h' + width) + 'V262z'
+    if (random(5.1) > 0.7) shapes += 'M' + (x + width / 2 - 2) + ' ' + (top + 2) + 'v-30h4v30z'
+    for (let a = x + 10; a < x + width - 12; a += 14) {
+      for (let b = top + 14; b < 236; b += 18) {
+        if (Math.abs(Math.sin(a * 7.3 + b * 3.1 + seed) * 9301) % 1 > 0.66) windows += 'M' + a + ' ' + b + 'h6v8h-6z'
+      }
+    }
+    x += width + Math.round(random(9.4) * 14) - 4
+  }
+  return { shapes, windows }
+}
+const [far, near] = [buildings(40, 90, 215), buildings(7, 34, 140)]
+---
+
+<div class:list={{ short, tall, skyline: !!skyline }} style={'background: linear-gradient(' + stops.join(', ') + '); --to: var(--' + to + ')'}>
+  {
+    skyline && (
+      <svg viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.25" stop-color="#e2747f" />
+          <stop offset="1" stop-color={'var(--' + to + ')'} />
+        </linearGradient>
+        <path fill="url(#haze)" d={far.shapes} />
+        <path class="near" d={near.shapes} />
+        <path class="lit" d={near.windows} />
+      </svg>
+    )
+  }
+</div>
+
+<style>
+  div { height: clamp(9rem, 19vw, 18rem); }
+  .short { height: clamp(6rem, 11vw, 10rem); }
+  .tall { height: clamp(17rem, 27vw, 28rem); }
+  .skyline { position: relative; height: clamp(15rem, 27vw, 30rem); }
+  svg { position: absolute; bottom: -1px; width: 100%; height: clamp(9rem, 17vw, 20rem); }
+  .near { fill: var(--to); }
+  .lit { fill: #fff0c2; opacity: 0.9; }
+</style>

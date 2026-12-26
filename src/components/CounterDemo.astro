@@ -1,0 +1,104 @@
+---
+import { chart, measure, start } from '../lib/counter'
+const { served, reported, series } = measure(start, false)
+---
+
+<counter-demo>
+  <div class="demo-chart">
+    <svg viewBox="0 0 600 180" aria-hidden="true" set:html={chart(start, false)} />
+    <p class="legend">
+      <span class="key-one">Stored series</span>
+      <span class="key-a" hidden>Instance A</span>
+      <span class="key-b" hidden>Instance B</span>
+      <span class="key-reset">Read as a restart</span>
+    </p>
+    <p class="samples">Latest stored samples: <span data-samples>{series[0].join(', ')}</span></p>
+  </div>
+  <dl aria-live="polite">
+    <div>
+      <dt>Requests served</dt>
+      <dd data-served>{served}</dd>
+    </div>
+    <div>
+      <dt>Prometheus counts</dt>
+      <dd data-reported class="wrong">{reported}</dd>
+    </div>
+  </dl>
+  <div class="demo-controls">
+    <button type="button" data-action="scrape">Scrape again</button>
+    <button type="button" data-action="traffic">Send 20 requests</button>
+    <label><input type="checkbox" autocomplete="off" /><span>Keep <code>instance</code> label</span></label>
+    <button type="button" class="quiet" data-action="reset">Reset</button>
+  </div>
+</counter-demo>
+
+<script>
+  import { chart, measure, start, type Scrape } from '../lib/counter'
+
+  const visible = 14 // The totals cover every scrape. The chart shows the latest ones.
+
+  class CounterDemo extends HTMLElement {
+    scrapes: Scrape[] = [...start]
+
+    connectedCallback() {
+      this.querySelector('input')!.addEventListener('change', () => this.draw())
+      this.addEventListener('click', (event) => {
+        const action = (event.target as Element).closest<HTMLElement>('[data-action]')?.dataset.action
+        if (!action) return
+        if (action === 'reset') {
+          this.scrapes = [...start]
+          this.querySelector('input')!.checked = false
+        } else {
+          const last = this.scrapes[this.scrapes.length - 1]
+          const added = action === 'traffic' ? 10 : 0
+          const next: Scrape = { a: last.a + added, b: last.b + added, source: last.source === 'a' ? 'b' : 'a' }
+          this.scrapes = [...this.scrapes, next]
+        }
+        this.draw()
+      })
+    }
+
+    draw() {
+      const labelled = this.querySelector('input')!.checked
+      const { served, reported } = measure(this.scrapes, labelled)
+      const recent = this.scrapes.slice(-visible)
+      const { series } = measure(recent, labelled)
+      const set = (name: string, value: string) => (this.querySelector('[data-' + name + ']')!.textContent = value)
+      this.querySelector('svg')!.innerHTML = chart(recent, labelled)
+      set('served', String(served))
+      set('reported', String(reported))
+      set('samples', series.map((samples) => samples.join(', ')).join(' and '))
+      this.querySelector('[data-reported]')!.classList.toggle('wrong', served !== reported)
+      this.classList.toggle('labelled', labelled)
+      for (const key of ['one', 'reset']) this.querySelector<HTMLElement>('.key-' + key)!.hidden = labelled
+      for (const key of ['a', 'b']) this.querySelector<HTMLElement>('.key-' + key)!.hidden = !labelled
+    }
+  }
+
+  customElements.define('counter-demo', CounterDemo)
+</script>
+
+<style>
+  counter-demo { --one: #4453c9; --two: #0b7a5b; --reset: #d4382a; display: block; padding: 2rem; border-radius: 1.5rem; background: var(--panel); color: #17264d; }
+  svg { width: 100%; }
+  svg :global(line) { stroke: var(--one); stroke-width: 4; stroke-linecap: round; }
+  svg :global(circle) { fill: var(--one); }
+  svg :global(line.s1) { stroke: var(--two); }
+  svg :global(circle.s1) { fill: var(--two); }
+  svg :global(line.reset) { stroke: var(--reset); stroke-dasharray: 2 9; }
+  .legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 1rem; }
+  .legend span::before { content: ''; display: inline-block; width: 1.25rem; height: 0.375rem; margin-right: 0.5rem; border-radius: 1rem; background: var(--one); vertical-align: middle; }
+  .legend .key-b::before { background: var(--two); }
+  .legend .key-reset::before { background: var(--reset); }
+  .samples { margin-top: 0.25rem; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1.5rem 0; }
+  dt { font-weight: 600; }
+  dd { font: 800 clamp(2.5rem, 2rem + 2vw, 4rem)/1.05 var(--display); font-variant-numeric: tabular-nums; }
+  dd.wrong { color: var(--reset); }
+  .demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem; }
+  button { min-height: 2.875rem; padding: 0 1.125rem; border: 0; border-radius: 0.875rem; background: #17264d; color: #fff; font-weight: 600; }
+  button.quiet { background: none; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+  label { display: flex; align-items: center; gap: 0.625rem; min-height: 2.875rem; padding: 0 0.5rem; cursor: pointer; }
+  input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: #17264d; }
+  @media (max-width: 700px) { counter-demo { padding: 1.25rem; } }
+</style>

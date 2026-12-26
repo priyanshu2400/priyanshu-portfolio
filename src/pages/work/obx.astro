@@ -1,0 +1,131 @@
+---
+import AssistantDemo from '../../components/AssistantDemo.astro'
+import Blend from '../../components/Blend.astro'
+import Base from '../../layouts/Base.astro'
+import { furnish, nightBox, nightObservatory } from '../../lib/city'
+
+const shop = furnish('shop')
+
+const description = 'How I built OBX, the observability platform that more than 20 services at PhonePe use, from its React app to its telemetry pipeline.'
+---
+
+<Base title="OBX, observability as a service" description={description} image="/og/obx.png" theme="night" last="lilac">
+  <article>
+    <header class="night">
+      <div class="split first">
+        <div class="copy">
+          <h1 class="title">OBX</h1>
+          <p class="say">One place to see what a service is doing, and why it went wrong.</p>
+          <div class="actions">
+            <a class="btn" href="#assistant">Talk to the assistant</a>
+          </div>
+        </div>
+        <svg class="scene" viewBox={nightBox} aria-hidden="true" set:html={nightObservatory()} />
+      </div>
+      <dl class="facts">
+        <div><dt>What I did</dt><dd>I designed the first version as an intern in 2025, and I work across its whole stack today.</dd></div>
+        <div><dt>Who uses it</dt><dd>More than 20 services at PhonePe, across two production regions.</dd></div>
+        <div><dt>Built with</dt><dd>React, TypeScript, Python, FastAPI, Go, OpenTelemetry, Prometheus and Grafana.</dd></div>
+      </dl>
+    </header>
+
+    <Blend from="night" to="paper" via="#8f86dd" />
+
+    <section class="paper part">
+      <h2>One slow request meant searching three tools</h2>
+      <div>
+        <p>
+          Dashboards, logs and traces lived in different places. When something broke, an engineer looked for the same moment in
+          each of them and matched the results by hand.
+        </p>
+        <p>
+          In OBX, every log carries the ID of the request that wrote it. Open a slow trace and its logs are already there, even
+          when the request crossed several services. That cut the time spent debugging across services by 90%.
+        </p>
+        <p><a href="/#slow">Follow a slow request yourself</a></p>
+      </div>
+    </section>
+
+    <Blend from="paper" to="day" />
+
+    <section class="day">
+      <div class="part">
+        <h2>Registering a service sets up the rest</h2>
+        <div>
+          <p>
+            Teams adopt a tool like this only if joining is easy. They register a service in the web app and add the SDK with
+            about six lines of setup, and telemetry starts flowing. That removed 85% of the manual instrumentation work.
+          </p>
+          <p>OBX then creates everything else.</p>
+        </div>
+      </div>
+      <ul class="gets">
+        <li><h3>Dashboards</h3><p>Built in Grafana at registration, with single sign-on.</p></li>
+        <li><h3>Alerts</h3><p>For error rate, latency, CPU, memory and hosts going down. Owners can add their own.</p></li>
+        <li><h3>A service map</h3><p>Which services call each other, with live load percentages.</p></li>
+      </ul>
+    </section>
+
+    <Blend from="day" to="night" via="#5b83c9" />
+
+    <section id="pipeline" class="night">
+      <div class="part">
+        <h2>Data keeps flowing when a machine fails</h2>
+        <div>
+          <p>
+            If one collector handles everything, its failure hides every service at once, right when people need to look. So I
+            rebuilt how OBX receives data, and losing one machine no longer does that.
+          </p>
+          <p>
+            I also replaced fixed latency buckets with native histograms in both SDKs, and ran the two formats side by side
+            during the move.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <Blend from="night" to="lilac" via="#7766cf" />
+
+    <section id="assistant" class="lilac part talk">
+      <div>
+        <h2>An assistant that asks before it acts</h2>
+        <p>
+          Investigating an incident means combining metrics, traces, logs and alerts, often under pressure. I built 16 tools that
+          let an AI assistant do that searching in OBX, through an MCP server and a WebMCP integration inside the web app.
+        </p>
+        <p>The tools follow the same access rules as OBX, and every change waits for the user to confirm it.</p>
+        <p>This conversation is an example. Try answering it.</p>
+      </div>
+      <AssistantDemo />
+    </section>
+
+    <Blend from="lilac" to="paper" />
+
+    <section class="paper part">
+      <h2>A bug that took me a day</h2>
+      <div>
+        <p>
+          Python metrics worked on my machine and went silent in production. The web server was copying the process after the SDK
+          had started, and the thread that sends metrics did not survive the copy.
+        </p>
+        <p><a href="/blog/multiprocess-python-metrics/">Read how I found it and what fixed it</a></p>
+      </div>
+    </section>
+  </article>
+
+  <Blend from="paper" to="lilac" />
+  <a class="next-story lilac" href="/work/tagmoth/">
+    <span>Next door</span>
+    <strong class="title">Tagmoth</strong>
+    <svg viewBox={shop.viewBox} aria-hidden="true" set:html={shop.drawing} />
+  </a>
+</Base>
+
+<style>
+  .gets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; padding: var(--gap) var(--pad) 0; }
+  .gets li { padding: 2rem; border-radius: 1.5rem; background: var(--panel); }
+  .gets h3 { margin-bottom: 0.5rem; font-size: 1.875rem; }
+  .talk { align-items: center; }
+  .talk h2 { margin-bottom: 1.5rem; }
+  @media (max-width: 1000px) { .gets { grid-template-columns: minmax(0, 1fr); } }
+</style>

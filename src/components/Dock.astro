@@ -1,0 +1,25 @@
+---
+import { dock, type Cargo } from '../lib/city'
+
+interface Props {
+  /** The side of the page the river runs down in this section, on wide screens. */
+  side: 'left' | 'right'
+  cargo: Cargo
+}
+const { side, cargo } = Astro.props
+---
+
+<svg class:list={['dock', side]} viewBox="0 0 1 1" aria-hidden="true" set:html={dock(side, cargo)} />
+
+<style>
+  /* The corner of this drawing marks the spot where the boat stops. Voyage.astro draws the river through it. */
+  .dock { display: none; position: absolute; z-index: 1; top: var(--dock, -7rem); left: 50%; width: 1px; height: 1px; overflow: visible; pointer-events: none; transform: scale(0.66); }
+  :global(.sailing) .dock { display: block; }
+  .dock :global(.glow) { opacity: 0; transition: opacity 0.5s; }
+  .dock:global(.here) :global(.glow) { opacity: 1; }
+  @media (min-width: 1191px) {
+    .dock { top: var(--dock, 12rem); transform: scale(0.8); }
+    .left { left: calc(max(var(--pad), 11rem) - 6.25rem); }
+    .right { left: auto; right: calc(max(var(--pad), 11rem) - 6.25rem); }
+  }
+</style>

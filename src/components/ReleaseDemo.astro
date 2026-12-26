@@ -1,0 +1,73 @@
+---
+const steps = [
+  ['Test', 'Run the API and browser tests against a local copy.'],
+  ['Plan', 'Terraform lists what will change in Cloudflare.'],
+  ['Release', 'Deploy the new version of both Workers.'],
+  ['Check', 'Publish, open and delete a page on the live site.'],
+]
+---
+
+<release-demo>
+  <ol>
+    {
+      steps.map(([name, detail]) => (
+        <li>
+          <strong>{name}</strong>
+          <span>{detail}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="release-status" aria-live="polite">Version 1 is live. Ship version 2 and see what happens.</p>
+  <div class="actions">
+    <button type="button" class="btn" data-ship="good">Ship a working version</button>
+    <button type="button" class="btn alt" data-ship="bad">Ship a broken version</button>
+  </div>
+</release-demo>
+
+<script>
+  class ReleaseDemo extends HTMLElement {
+    timer = 0
+
+    connectedCallback() {
+      this.addEventListener('click', (event) => {
+        const ship = (event.target as Element).closest<HTMLElement>('[data-ship]')?.dataset.ship
+        if (ship) this.run(ship === 'bad')
+      })
+    }
+
+    run(broken: boolean) {
+      clearTimeout(this.timer)
+      const steps = [...this.querySelectorAll('li')]
+      const status = this.querySelector('.release-status')!
+      const pause = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650
+      steps.forEach((step) => (step.className = ''))
+      status.textContent = 'Shipping version 2.'
+      const next = (i: number) => {
+        const failed = broken && i === steps.length - 1
+        steps[i].className = failed ? 'failed' : 'passed'
+        if (i < steps.length - 1) this.timer = window.setTimeout(next, pause, i + 1)
+        else {
+          status.textContent = failed
+            ? 'The live check failed, so the Workers went back to version 1.'
+            : 'The live check passed. Version 2 is live.'
+        }
+      }
+      this.timer = window.setTimeout(next, pause, 0)
+    }
+  }
+  customElements.define('release-demo', ReleaseDemo)
+</script>
+
+<style>
+  release-demo { display: block; padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 1.5rem; background: var(--panel); }
+  li { position: relative; display: grid; padding: 0 0 1.5rem 3rem; }
+  li strong { font: 700 1.375rem/1.35 var(--display); }
+  li::before { content: ''; position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 50%; background: var(--ground); color: #fff; font-weight: 600; line-height: 1; }
+  li:not(:last-child)::after { content: ''; position: absolute; left: 0.8125rem; top: 2.25rem; bottom: 0.375rem; width: 0.25rem; border-radius: 1rem; background: var(--ground); }
+  li.passed::before { content: '✓' / 'Passed:'; background: #0b7a5b; }
+  li.failed::before { content: '✕' / 'Failed:'; background: #d4382a; }
+  .release-status { min-height: 3.2em; font-weight: 600; }
+  .actions { margin-top: 1rem; }
+  .btn.alt { background: var(--ground); }
+</style>

@@ -1,0 +1,83 @@
+---
+---
+
+<server-wall>
+  <canvas role="img" aria-label="25,000 small lights, one for each server"></canvas>
+  <div class="bar">
+    <button type="button" class="btn">Upgrade the firmware</button>
+    <p aria-live="polite">Each light is one server. The speed here is only for show.</p>
+  </div>
+</server-wall>
+
+<script>
+  const total = 25000
+
+  class ServerWall extends HTMLElement {
+    done = 0
+    frame = 0
+    cell = 0
+    columns = 0
+
+    connectedCallback() {
+      const button = this.querySelector('button')!
+      const status = this.querySelector('p')!
+      new ResizeObserver(() => this.layout()).observe(this.querySelector('canvas')!)
+      button.addEventListener('click', () => {
+        cancelAnimationFrame(this.frame)
+        if (this.done === total) {
+          this.done = 0
+          this.paint(0, total)
+          button.textContent = 'Upgrade the firmware'
+          status.textContent = 'Back on the old version.'
+          return
+        }
+        button.disabled = true
+        status.textContent = 'Upgrading.'
+        const step = matchMedia('(prefers-reduced-motion: reduce)').matches ? total : 140
+        const next = () => {
+          const from = this.done
+          this.done = Math.min(total, from + step)
+          this.paint(from, this.done)
+          if (this.done < total) this.frame = requestAnimationFrame(next)
+          else {
+            button.disabled = false
+            button.textContent = 'Start again'
+            status.textContent = 'All 25,000 are on the new version.'
+          }
+        }
+        next()
+      })
+    }
+
+    layout() {
+      const canvas = this.querySelector('canvas')!
+      const { width, height } = canvas.getBoundingClientRect()
+      if (!width) return
+      const scale = window.devicePixelRatio || 1
+      canvas.width = width * scale
+      canvas.height = height * scale
+      this.columns = Math.ceil(Math.sqrt((total * width) / height))
+      this.cell = Math.min(canvas.width / this.columns, canvas.height / Math.ceil(total / this.columns))
+      this.paint(0, total)
+    }
+
+    // Columns fill from left to right, the way a rollout moves along a row of racks.
+    paint(from: number, to: number) {
+      const pen = this.querySelector('canvas')!.getContext('2d')!
+      const rows = Math.ceil(total / this.columns)
+      for (let i = from; i < to; i++) {
+        pen.fillStyle = i < this.done ? '#a8f0c2' : '#ff9a7d'
+        pen.fillRect(Math.floor(i / rows) * this.cell + this.cell * 0.18, (i % rows) * this.cell + this.cell * 0.18, this.cell * 0.64, this.cell * 0.64)
+      }
+    }
+  }
+  customElements.define('server-wall', ServerWall)
+</script>
+
+<style>
+  server-wall { display: block; margin-inline: var(--pad); padding: clamp(1rem, 2.5vw, 2rem); border-radius: 1.5rem; background: #430f18; color: #fff3ec; }
+  canvas { display: block; width: 100%; height: clamp(18rem, 52svh, 32rem); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding-top: 1.5rem; }
+  .btn { background: #a8f0c2; color: #430f18; }
+  .btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+</style>

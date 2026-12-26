@@ -1,0 +1,372 @@
+---
+import { Image } from 'astro:assets'
+import photo from '../assets/priyanshu-jha.jpeg'
+import cloudHop from '../assets/tagmoth/cloud-hop.png'
+import menu from '../assets/tagmoth/menu.png'
+import palette from '../assets/tagmoth/palette.png'
+import timer from '../assets/tagmoth/timer.png'
+import Blend from '../components/Blend.astro'
+import CounterDemo from '../components/CounterDemo.astro'
+import Dock from '../components/Dock.astro'
+import PostList from '../components/PostList.astro'
+import Room from '../components/Room.astro'
+import ServerWall from '../components/ServerWall.astro'
+import TraceExplorer from '../components/TraceExplorer.astro'
+import Voyage from '../components/Voyage.astro'
+import { links, site } from '../config'
+import { tools } from '../data/tools'
+import Base from '../layouts/Base.astro'
+import { getPosts } from '../lib/posts'
+import { city, cityBox, furnish, nightBox, nightObservatory } from '../lib/city'
+
+const posts = await getPosts()
+const [shop, warehouse, college, library] = [furnish('shop'), furnish('warehouse'), furnish('college'), furnish('library')]
+const pages = [
+  { name: 'A bakery menu', slug: 'menu', image: menu },
+  { name: 'A focus timer', slug: 'timer', image: timer },
+  { name: 'A color palette', slug: 'palette', image: palette },
+]
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: site.name,
+  url: Astro.site!.href,
+  jobTitle: 'Software Engineer',
+  worksFor: { '@type': 'Organization', name: 'PhonePe' },
+  alumniOf: { '@type': 'CollegeOrUniversity', name: 'Bangalore Institute of Technology' },
+  sameAs: [links.github, links.linkedin],
+}
+---
+
+<Base schema={schema}>
+  <script is:inline slot="head">
+    // Links shared before posts had their own pages.
+    if (location.hash.startsWith('#blog')) {
+      location.replace('/blog/' + (location.hash.match(/^#blog\/([a-z0-9-]+)/)?.[1] ?? '') + (location.hash.length > 6 ? '/' : ''))
+    }
+  </script>
+
+  <section class="hero day">
+    <div class="intro">
+      <Image src={photo} alt="Priyanshu smiling outdoors" widths={[128, 256, 384]} sizes="128px" loading="eager" />
+      <h1>Hi, I'm Priyanshu.</h1>
+      <p>I'm a full stack engineer at PhonePe. This is the city I've built so far. Pick a building and look inside.</p>
+      <div class="actions">
+        <a class="btn" href="#projects">Start the tour</a>
+        <a class="btn alt" href={links.resume}>Resume</a>
+      </div>
+    </div>
+    <svg class="city" viewBox={cityBox} role="group" aria-label="Map of the city" set:html={city()} />
+  </section>
+
+  <Blend from="day" to="lilac" tall />
+
+  <div id="projects">
+    <section id="tagmoth" class="lilac">
+      <Dock side="right" cargo="parcels" />
+      <div class="split">
+        <div class="copy">
+          <svg class="stand" viewBox={shop.viewBox} aria-hidden="true" set:html={shop.drawing} />
+          <h2 class="title">Tagmoth</h2>
+          <p class="say">Drop in one HTML file and get a live link. No account, nothing to set up.</p>
+          <p>I made it for the small things that never get deployed, like a game, a menu or a timer. I designed it, built it and run it.</p>
+          <div class="actions">
+            <a class="btn" href="/work/tagmoth/">See how I built it</a>
+            <a class="btn alt" href="https://tagmoth-app.pages.dev/">Open Tagmoth</a>
+          </div>
+        </div>
+        <a class="screen tilt" href="https://tagmoth-app.pages.dev/examples/cloud-hop">
+          <Image src={cloudHop} alt="Play Cloud Hop, a pixel art jumping game published with Tagmoth" widths={[600, 1000, 1600, 2128]} sizes="(max-width: 1000px) 90vw, 54vw" />
+        </a>
+      </div>
+      <div class="shelf">
+        <h3>Each of these is one HTML file</h3>
+        <ul>
+          {
+            pages.map((page) => (
+              <li>
+                <a href={'https://tagmoth-app.pages.dev/examples/' + page.slug}>
+                  <span class="screen"><Image src={page.image} alt="" widths={[300, 480, 780]} sizes="(max-width: 700px) 64vw, 340px" /></span>
+                  <strong>{page.name}</strong>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <Blend from="lilac" to="night" via="#7766cf" tall />
+
+    <section id="obx" class="night">
+      <Dock side="left" cargo="telescope" />
+      <div class="split">
+        <div class="copy">
+          <h2 class="title">OBX</h2>
+          <p class="say">An observatory for software. When something is slow, it shows where the time went.</p>
+          <p>
+            More than 20 services at PhonePe use it for their metrics, logs, traces and alerts. I designed the first version as
+            an intern, and I work on all of it today: the web app, the API and the SDKs.
+          </p>
+          <div class="actions">
+            <a class="btn" href="#slow">Look through the telescope</a>
+            <a class="btn alt" href="/work/obx/">See how I built it</a>
+          </div>
+        </div>
+        <svg class="scene" viewBox={nightBox} aria-hidden="true" set:html={nightObservatory()} />
+      </div>
+      <div id="slow" class="telescope">
+        <h3>Why was this checkout slow?</h3>
+        <p>Select a step to read its logs, and find the one that held everything up. The data is made up.</p>
+        <TraceExplorer />
+        <p class="say">OBX cut the time spent debugging across services by 90%.</p>
+      </div>
+    </section>
+
+    <Blend from="night" to="coral" via="#c4568f" skyline="#ffc48a" />
+
+    <section id="ppec" class="coral">
+      <Dock side="right" cargo="server" />
+      <div class="warehouse">
+        <div>
+          <h2 class="title">PPEC</h2>
+          <p class="say">It looks after the firmware on about 25,000 servers. An upgrade that took days now takes minutes.</p>
+          <p>
+            PPEC is the PhonePe Cloud platform for setting up physical servers. I redesigned how firmware gets uploaded to
+            it. I'm also its main contact, and on call when it breaks.
+          </p>
+        </div>
+        <svg viewBox={warehouse.viewBox} aria-hidden="true" set:html={warehouse.drawing} />
+      </div>
+      <ServerWall />
+    </section>
+  </div>
+
+  <Blend from="coral" to="dusk" tall />
+
+  <section id="experience" class="dusk">
+    <Dock side="left" cargo="suitcase" />
+    <div class="arrive">
+      <h2 class="title">Experience</h2>
+      <p class="say">I came to PhonePe as an intern and moved up a floor.</p>
+    </div>
+    <div class="house">
+      <div class="roof"></div>
+      <article class="floor engineer">
+        <header>
+          <div>
+            <h3>Software Engineer</h3>
+            <p>July 2025 to now</p>
+            <p>I grew OBX until more than 20 services used it, and took on a second platform, PPEC.</p>
+          </div>
+        </header>
+        <ul>
+          <Room title="Took OBX to two production regions" furniture="regions">
+            I rebuilt how it receives data, so it keeps flowing when a machine fails.
+          </Room>
+          <Room title="Alerts from day one" furniture="siren">
+            Every new service starts with alerts for errors, latency, CPU, memory and hosts going down. Owners add their own on top.
+          </Room>
+          <Room title="An assistant for incidents" furniture="assistant">
+            I built 16 tools that let an AI assistant search OBX. It asks before it changes anything. <a href="/work/obx/#assistant">Talk to it</a>
+          </Room>
+          <Room title="Firmware upgrades in minutes" furniture="rack">
+            They took days until I redesigned the upload flow. I also handle PPEC's incidents and write up what caused them.
+          </Room>
+        </ul>
+      </article>
+      <article class="floor intern">
+        <header>
+          <div>
+            <h3>Intern</h3>
+            <p>January to June 2025</p>
+            <p>I built the first version of OBX, one place to see how every service is doing.</p>
+          </div>
+        </header>
+        <ul>
+          <Room title="Designed OBX" furniture="plan">I planned the whole platform, from the web app to where the data is stored.</Room>
+          <Room title="Made joining easy" furniture="lines">I wrote an SDK that needs about six lines of setup. It cut the manual work by 85%.</Room>
+          <Room title="Drew the service map" furniture="map">It shows which services call each other, and how much load each call carries.</Room>
+          <Room title="Found the missing requests" furniture="letters">
+            Some requests were dropped before any app saw them. I wrote a Go tool that reads the proxy's logs and reports them.
+          </Room>
+        </ul>
+      </article>
+    </div>
+    <div class="garden">
+      <svg viewBox={college.viewBox} aria-hidden="true" set:html={college.drawing} />
+      <div>
+        <h3>Before PhonePe</h3>
+        <p>
+          I studied Computer Science at Bangalore Institute of Technology and graduated in 2025 with a CGPA of 8.75. I solved
+          more than 700 problems on LeetCode along the way, with a top rating of 1777 there and 1740 on CodeChef.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <Blend from="grass" to="sun" tall />
+
+  <section id="writing" class="sun">
+    <Dock side="right" cargo="books" />
+    <div class="library">
+      <div>
+        <h2 class="title">Writing</h2>
+        <p class="say">Bugs I have chased and systems I have built, taken apart until they make sense.</p>
+      </div>
+      <svg viewBox={library.viewBox} aria-hidden="true" set:html={library.drawing} />
+    </div>
+    <div class="bug">
+      <div>
+        <h3>Nobody sent a request. Prometheus counted 300.</h3>
+        <p>
+          Two copies of a service report the same counter under the same name, so Prometheus stores one line that jumps between
+          them. It reads every drop as a restart and adds the old total back.
+        </p>
+        <p>Scrape again and watch the count grow. Then keep the label and see it fixed.</p>
+      </div>
+      <CounterDemo />
+    </div>
+    <PostList posts={posts} />
+  </section>
+
+  <Blend from="sun" to="day" />
+
+  <section class="day tools">
+    <h2>What I work with</h2>
+    <dl>
+      {
+        tools.map((group) => (
+          <div>
+            <dt>{group.area}</dt>
+            <dd>{group.items}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </section>
+  <Voyage slot="end" />
+</Base>
+
+<style>
+  .hero { position: relative; min-height: max(100svh, 42rem); }
+  .intro { position: absolute; z-index: 1; left: var(--pad); bottom: clamp(2rem, 8svh, 6rem); width: min(25rem, 34vw); }
+  .intro img { width: 8rem; height: 8rem; border: 0.375rem solid #fff; border-radius: 50%; object-fit: cover; object-position: 50% 25%; }
+  h1 { margin-top: 1.25rem; font-size: clamp(3rem, 5.2vw, 5rem); }
+  .intro p { margin: 1rem 0 1.5rem; font-size: 1.3125rem; line-height: 1.45; }
+  .city { position: absolute; right: max(-3vw, (100vw - 110rem) / 2); top: 5.75rem; width: min(60vw, 108svh - 5rem); max-width: none; overflow: visible; }
+  .city :global(.place) { transition: transform 0.2s; }
+  .city :global(.place:hover) { transform: translateY(-8px); }
+  .city :global(.pin) { transform-box: fill-box; transform-origin: 50% 100%; transition: transform 0.2s; }
+  .city :global(.pin path), .city :global(.pin rect) { fill: #fff; }
+  .city :global(.pin text) { font: 700 21px var(--display); fill: #17264d; text-anchor: middle; }
+  .city :global(.pin:hover rect), .city :global(.pin:hover path) { fill: #ffe08a; }
+  .city :global(.pin:focus-visible) { outline: none; }
+  .city :global(.pin:focus-visible rect) { stroke: #17264d; stroke-width: 5; }
+  .city :global(.drift) { animation: drift 40s ease-in-out infinite alternate; }
+  .city :global(.bob) { animation: bob 3.5s ease-in-out infinite alternate; }
+  @keyframes drift { to { transform: translateX(110px); } }
+  @keyframes bob { to { transform: translateY(4px) rotate(1.5deg); } }
+
+  /* The river. On wide screens it runs beside the sections, and on small ones it crosses between them. */
+  section[id] { position: relative; }
+  #ppec { --dock: 6rem; padding-top: 11.5rem; }
+  @media (max-width: 1190px) {
+    /* Links stop a little higher, so the dock above the section is in view. */
+    #projects, section[id]:not(#ppec) { scroll-margin-top: calc(7rem + 16svh); }
+  }
+  @media (min-width: 1001px) {
+    #tagmoth .split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  }
+  @media (min-width: 1191px) {
+    #tagmoth, #ppec, #writing { padding-right: var(--lane); }
+    .tools.day { padding-right: calc(var(--pad) + var(--lane)); }
+    #tagmoth .tilt { margin-right: calc(var(--pad) + 1rem); }
+    #obx, #experience { padding-left: var(--lane); }
+    #experience .garden { margin-left: calc(-1 * var(--lane)); padding-left: calc(var(--pad) + var(--lane)); }
+    #ppec { --dock: 23rem; padding-top: 14rem; }
+  }
+
+  .stand { width: 10rem; margin: 0 0 0.5rem -0.75rem; }
+  .tilt { margin: 0 var(--pad) 0 3.5rem; transform: rotate(1.5deg); transition: transform 0.25s; }
+  .tilt:hover { transform: none; }
+  .shelf { padding: var(--gap) var(--pad) 0; }
+  .shelf h3 { font-size: clamp(1.75rem, 1.3rem + 1.6vw, 3rem); }
+  .shelf ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 4rem); margin-top: 2.5rem; border-bottom: 1.25rem solid var(--shade); }
+  .shelf a { display: block; text-decoration: none; }
+  .shelf .screen { display: block; max-width: 21rem; margin: auto; aspect-ratio: 4 / 5; border-bottom: 0; border-radius: 1.5rem 1.5rem 0 0; transition: transform 0.2s; }
+  .shelf .screen img { height: 100%; object-fit: cover; object-position: top; border-radius: 0.75rem 0.75rem 0 0; }
+  .shelf li { display: grid; overflow: hidden; }
+  .shelf a:hover strong { text-decoration: underline; }
+  .shelf strong { display: block; margin-bottom: 1rem; font: 700 1.375rem/1.2 var(--display); text-align: center; }
+  .shelf a { display: flex; flex-direction: column-reverse; }
+
+  .telescope { padding: var(--gap) var(--pad) 0; }
+  .telescope h3 { font-size: clamp(2.25rem, 1.4rem + 3vw, 4.5rem); }
+  .telescope > p:not(.say) { max-width: 38rem; margin: 1rem 0 2.5rem; }
+  .telescope .say { max-width: 46rem; margin-top: 2.5rem; }
+
+  .warehouse { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 2rem 4rem; padding: 0 var(--pad) var(--gap); }
+  .warehouse svg { width: 100%; }
+  .warehouse .say { max-width: 34rem; margin-top: 1.25rem; }
+  .warehouse p:not(.say) { max-width: 38rem; margin-top: 1.25rem; }
+
+  .arrive { padding: 0 var(--pad) var(--gap); }
+  .arrive .say { max-width: 34rem; margin-top: 1.25rem; }
+  .house { position: relative; z-index: 1; margin-inline: var(--pad); }
+  .roof { height: clamp(3.5rem, 8vw, 7rem); margin-inline: clamp(-1.5rem, -2vw, -0.5rem); background: #e8553f; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+  .floor { display: grid; grid-template-columns: 20rem minmax(0, 1fr); border: 1rem solid #fff; border-bottom-width: 0; }
+  .floor header { padding: 2.5rem 2rem; background: #b93b31; color: #fff; }
+  .floor header div { position: sticky; top: 2.5rem; }
+  .intern header { background: #7a3b6b; }
+  .floor header h3 { font-size: 3rem; font-weight: 800; }
+  .floor header p { margin-top: 0.75rem; }
+  .floor header h3 + p { font-weight: 600; }
+  .floor ul { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; padding-left: 0.75rem; background: #fff; }
+  .garden { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: 2rem 4rem; padding: var(--gap) var(--pad) 0; background: linear-gradient(transparent 5rem, var(--grass) 5rem); color: #17264d; }
+  .garden::before { content: ''; position: absolute; left: -10%; right: -10%; top: -4rem; height: 14rem; border-radius: 50%; background: var(--grass); }
+  .garden > * { position: relative; }
+  .garden svg { width: min(100%, 27rem); }
+  .garden h3 { margin-bottom: 1rem; font-size: clamp(2.25rem, 1.4rem + 2.4vw, 3.5rem); }
+  .garden p { max-width: 38rem; }
+
+  .library { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 2rem; padding: 0 var(--pad) var(--gap); }
+  .library .say { max-width: 30rem; margin-top: 1.25rem; }
+  .library svg { width: min(100%, 28rem); margin-left: auto; }
+  .bug { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; padding: 0 var(--pad) var(--gap); }
+  .bug h3 { font-size: clamp(2rem, 1.4rem + 2vw, 3.25rem); }
+  .bug p { margin-top: 1rem; }
+
+  .tools { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem 3rem; padding: 0 var(--pad) clamp(6rem, 12vw, 11rem); }
+  .tools h2 { font-size: clamp(2.25rem, 1.4rem + 3vw, 4rem); }
+  .tools dl { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; }
+  .tools dt { font: 700 1.375rem/1.2 var(--display); margin-bottom: 0.25rem; }
+
+  @media (max-width: 1190px) {
+    .city :global(.pin) { transform: scale(1.3); }
+    .floor { grid-template-columns: minmax(0, 1fr); }
+    .floor ul { padding: 0.75rem 0 0; }
+  }
+  @media (max-width: 1000px) {
+    .hero { min-height: 0; padding: 6rem var(--pad) 2rem; }
+    .intro { position: relative; inset: auto; width: min(32rem, 100%); }
+    h1 { font-size: clamp(3rem, 13vw, 4.5rem); }
+    .city { position: static; width: min(100% + 2rem, 52rem); margin: 1.5rem -1rem 0; }
+    .tilt { margin: 0 var(--pad); }
+    .bug, .tools { grid-template-columns: minmax(0, 1fr); }
+    .library { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .intro img { width: 6.5rem; height: 6.5rem; }
+    .city { margin-top: 3.25rem; }
+    .city :global(.pin) { transform: scale(2); }
+    .shelf ul { display: flex; gap: 1.25rem; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); }
+    .shelf li { flex: 0 0 68vw; scroll-snap-align: start; }
+    .floor { border-width: 0.625rem; border-bottom-width: 0; }
+    .floor header { padding: 2rem 1.5rem; }
+    .floor ul, .tools dl { grid-template-columns: minmax(0, 1fr); }
+    .warehouse, .library, .garden { grid-template-columns: minmax(0, 1fr); }
+    .warehouse svg, .library svg, .garden svg { width: min(100%, 17rem); margin: 0; }
+    .warehouse svg, .library svg { order: -1; }
+  }
+</style>

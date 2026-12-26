@@ -1,0 +1,57 @@
+---
+---
+
+<assistant-demo>
+  <p class="you">Checkout got slow after 2 pm. What happened?</p>
+  <div class="reply">
+    <ul>
+      <li>Compared latency before and after 2 pm</li>
+      <li>Opened the three slowest traces</li>
+      <li>Read the logs for those traces</li>
+    </ul>
+    <p>Requests to pricing-api are waiting for a free database connection. All 10 are in use.</p>
+  </div>
+  <p class="you">Pause the latency alert while I fix it.</p>
+  <div class="reply ask">
+    <p aria-live="polite">Pause the pricing-api latency alert for 30 minutes?</p>
+    <div class="actions">
+      <button type="button" class="btn" data-result="Done. The latency alert is paused for 30 minutes.">Pause alert</button>
+      <button type="button" class="btn alt" data-result="Nothing changed. The latency alert is still on.">Keep it on</button>
+      <button type="button" class="btn alt" data-again hidden>Ask again</button>
+    </div>
+  </div>
+</assistant-demo>
+
+<script>
+  class AssistantDemo extends HTMLElement {
+    connectedCallback() {
+      const message = this.querySelector('.ask p')!
+      const question = message.textContent!
+      const again = this.querySelector<HTMLButtonElement>('[data-again]')!
+      const choices = [...this.querySelectorAll<HTMLButtonElement>('[data-result]')]
+      this.addEventListener('click', (event) => {
+        const button = (event.target as Element).closest('button')
+        if (!button) return
+        const answered = button !== again
+        message.textContent = answered ? button.dataset.result! : question
+        choices.forEach((choice) => (choice.hidden = answered))
+        again.hidden = !answered
+        ;(answered ? again : choices[0]).focus()
+      })
+    }
+  }
+  customElements.define('assistant-demo', AssistantDemo)
+</script>
+
+<style>
+  assistant-demo { display: grid; gap: 1rem; padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 1.5rem; background: var(--panel); }
+  assistant-demo p { max-width: none; margin: 0; }
+  .you { justify-self: end; max-width: 85%; padding: 0.75rem 1.25rem; border-radius: 1.25rem 1.25rem 0.25rem; background: #4b5bd6; color: #fff; }
+  .reply { justify-self: start; max-width: 92%; padding: 1.125rem 1.375rem; border-radius: 1.25rem 1.25rem 1.25rem 0.25rem; background: #fff; color: #17264d; }
+  .reply ul { margin: 0 0 0.875rem; }
+  .reply li { padding-left: 1.625rem; text-indent: -1.625rem; }
+  .reply li::before { content: '✓' / 'Done:'; display: inline-block; width: 1.625rem; text-indent: 0; color: #0b7a5b; font-weight: 600; }
+  .reply .actions { margin-top: 1rem; }
+  .btn { background: #17264d; color: #fff; }
+  .btn.alt { background: #e2e6f8; color: #17264d; }
+</style>
