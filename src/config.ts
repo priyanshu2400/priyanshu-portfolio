@@ -11,5 +11,5 @@ export const links = {
   github: 'https://github.com/priyanshu2400',
   linkedin: 'https://www.linkedin.com/in/priyanshu2400/',
   email: 'mailto:priyanshujha024@gmail.com',
-  resume: '/resume.pdf',
+  resume: 'https://drive.google.com/uc?export=download&id=1-iml_f12gRMI0kxbJ7Vo1cYT0-OuM8SJ',
 }
